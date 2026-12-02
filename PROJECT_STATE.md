@@ -1,0 +1,155 @@
+# Project State
+
+## Completed
+- V3 public homepage implemented with the 10-part section sequence.
+- Core V3 palette, premium header, expanded menu and localized EN/FR/AR copy implemented.
+- Three.js Fibonacci particle hero, orbital rings, pointer tilt and scroll uniforms implemented.
+- **Premium hero redesign completed**: CSS Grid two-column layout (48/52), oversized typography (clamp 56-112px), contained luminous particle sphere with 5 orbital rings, GSAP entrance choreography, scroll-linked dispersal, magnetic CTA interactions.
+- **Creative motion upgrade completed across all sections**: Interactive Three.js artwork components for Purpose (animated SVG thread with 4 interactive pillars), Challenges (Learning/Climate/Heritage with distinct procedural animations: nested frames, wave ribbons, interlocking chains), Intelligence (3 rotating radar sweeps with pulsing rings), Ecosystem (dynamic 3D network with distance-based connections), Programs (5 hoverable cards with orbiting particle previews), Knowledge (orbiting books with flowing particle streams), Join (animated infinity symbol with flowing particles). All components feature: GSAP entrance timelines, cursor-reactive interactions, scroll-driven IntersectionObserver visibility, reduced-motion support, WebGL cleanup.
+- Lenis + GSAP ScrollTrigger reveal system implemented.
+- Mission, challenges, radar, ecosystem, programs, knowledge, impact and join sections implemented.
+- Legacy public call, knowledge and help routes and translations preserved.
+- Arabic RTL hero and mirrored icon behavior patched.
+- Stale Vite process detected and development server restarted at port 5173.
+- Arabic menu interaction validated: language switching and locale routes remain available.
+- Production build and typecheck pass.
+
+## Pending
+- Formal 360/390/768/1024/1440/1920 screenshot validation.
+- API-backed radar and ecosystem content.
+- Full backend/public route integration.
+
+## Decisions
+- Official ICESCO logo is not reproduced; simple wordmark remains until artwork is supplied.
+- Radar, challenge and network content are explicitly illustrative.
+- Join remains a non-persistent demonstration.
+- No new animation frameworks added; reused existing GSAP, ScrollTrigger, Lenis, Three.js.
+
+## Blockers
+- No approved ICESCO V3 mockup or target URL for exact pixel comparison.
+- No Express/MySQL/Docker backend exists in this frontend workspace.
+
+## Feature Inventory (2026-12-02)
+
+- **Frontend routes:** `EXISTS_AND_WORKS` — locale shell, public routes, applicant, secretariat, reviewer, programme, leadership and admin workspaces; wildcard handling in `src/app/routes.tsx`.
+- **Public website pages:** `EXISTS_NEEDS_DESIGN` — calls, call detail, knowledge and help exist; ICESCO V3 homepage exists and needs final approved mockup comparison.
+- **Layouts/navigation:** `EXISTS_AND_WORKS` — public and workspace layouts, role navigation and protected routes reuse existing components.
+- **Approved V3 homepage:** `EXISTS_AND_WORKS` — Premium cinematic hero with CSS Grid 48/52 two-column composition, oversized 4-line headline (clamp 56-112px, -0.065em tracking), contained Three.js particle sphere with 5 orbital rings, GSAP entrance timeline (atmosphere → sphere assembly → text stagger → CTAs), scroll choreography (0-30% text lift, 30-70% ring expand/particle disperse, 70-100% sphere fade), pointer-responsive tilt, reduced-motion support. All lower sections upgraded with immersive 3D artwork. Build passes.
+- **Design tokens:** `EXISTS_AND_WORKS` — V3 palette is centralized in `src/styles/tokens.css`; legacy workspace tokens remain separate and compatible.
+- **Animation providers:** `EXISTS_AND_WORKS` — GSAP/ScrollTrigger and Lenis are active on the public homepage; Three.js hero has fallback and cleanup. No new parallel provider needed.
+- **Shared UI/components:** `EXISTS_AND_WORKS` — existing buttons, fields, tables, cards, sections, modals, layouts and domain components are reused.
+- **Authentication:** `EXISTS_PARTIAL` — persona/session switching works in prototype storage only; no real credentials, password reset or secure server session exists.
+- **Registration:** `EXISTS_PARTIAL` — V3 join dialog is a clearly labeled non-persistent demonstration; no existing production registration API.
+- **User profiles:** `EXISTS_PARTIAL` — seeded `AppUser`/organization profiles and workspace persona switch exist; no real profile administration/authentication.
+- **Roles/permissions:** `EXISTS_AND_WORKS` — frontend role/persona guards and `domain/permissions.ts` exist; server-side enforcement is `MISSING`.
+- **Challenges:** `EXISTS_AND_WORKS` — challenge entities, seed data, call/challenge administration and public call routes exist; only V3 challenge presentation needs approved published-data restyling.
+- **Ideas:** `EXISTS_PARTIAL` — idea-like proposals exist only through submissions/initiatives data; no separate idea entity or route.
+- **Applications:** `EXISTS_AND_WORKS` — drafts, submission versions, team members, consent, documents, submit, revise, withdraw and appeal flows exist in existing services.
+- **Evaluation workflows:** `EXISTS_AND_WORKS` — completeness, eligibility, assignment, review, conflict, panel, due diligence, decision and appeals reuse existing domain/services.
+- **Notifications:** `EXISTS_AND_WORKS` — seeded and workflow-generated notifications plus read-state behavior exist in browser store.
+- **News:** `MISSING` — no news entity, route or service beyond generic knowledge content.
+- **Trends:** `EXISTS_PARTIAL` — `signals` and `challenges` seed entities and programme signal pages exist; public trends/radar data integration is missing.
+- **Knowledge resources:** `EXISTS_AND_WORKS` — `content_items`, knowledge route/search and V3 knowledge presentation exist; continue extending existing content model.
+- **Forms:** `EXISTS_AND_WORKS` — existing call form definitions and multi-step application components reuse existing form system.
+- **File uploads:** `EXISTS_PARTIAL` — `DocumentsStep` and document filenames exist; upload is explicitly simulated, with no storage/security implementation.
+- **REST endpoints:** `MISSING` — frontend uses local browser mutations through `src/data/api.ts`; no Express REST server exists in this workspace.
+- **Database tables:** `MISSING_AS_BACKEND` — `Database` and seed entities model the expected compatibility data in TypeScript/localStorage; no MySQL schema or migrations exist in this workspace.
+- **Workspace administration:** `EXISTS_AND_WORKS` — users, audit, publications, programme, secretariat, reviewer, leadership and initiative screens exist and retain existing workflows.
+
+## Public Journey Implementation (2026-12-02)
+- Added V3 public routes for about, news/detail, trends/detail/radar, technologies, ecosystem/directory, programs, knowledge detail, impact, help, FAQs, contact, sign-in, join, verification, recovery and participant account pages.
+- Reused existing local database entities and routes for calls, submissions, signals, directory profiles, initiatives, indicators and notifications.
+- Added saved-opportunity state in existing browser storage only; no new account or saved-item backend model.
+- Added general-idea and challenge-idea entry routes that direct into the existing application form/building workflow rather than recreating an idea service.
+- Sign-in, join, verification, recovery and contact remain explicit prototype demonstrations until production authentication/support services exist.
+- Public routes inherit the V3 public shell, palette and editorial responsive styles.
+- Build passes after route and component integration.
+
+## Submission and News Checkpoint (2026-12-02)
+- Extended the existing `Submission`/`SubmissionVersion` application flow for challenge submission and did not create a second idea service or data model.
+- `/challenges/:slug/submit-idea` and existing `/challenges/:id/submit` routes resume through `/app/apply/:callId` and retain challenge context.
+- Existing challenge form fields, draft save, submit, consent, team and document components remain the source of truth.
+- Existing duplicate-draft and duplicate-submission checks remain in `saveDraft`; submission status remains completed only after `submitDraft` executes.
+- Added V3 submission hero, progress, centered form and unsaved-change unload protection around the existing form implementation.
+- Added `/news` editorial hero, existing `content_items` search/category filtering, featured story and article grid; no fabricated news dates or records.
+- Build passes; news and submit-idea routes loaded in browser.
+
+## Editorial and Auth Checkpoint (2026-12-02)
+- Added V3 news listing and news detail with breadcrumbs, reading progress, source block and related articles using existing `content_items` only.
+- Added `/trends`, `/trends/:slug`, and retained `/intelligence`/`intelligence/trends/:slug` aliases against existing `signals` data.
+- Added search/filter listing for trends and publication-safe trend detail fields only.
+- Restyled technologies/solutions and Help Center using existing initiative, knowledge and workflow data.
+- Added `/register`, `/forgot-password`, `/reset-password`, `/funding`, `/privacy` and `/terms` aliases without creating duplicate auth/help services.
+- Added shared V3 `AuthLayout`; login and registration pages reuse existing persona/session behavior only.
+- Browser snapshots validated news, trend, technology, help and auth routes.
+
+## Global Search Checkpoint (2026-12-02)
+- Added `/search` public route using existing browser-fixture calls, content_items, signals and directory_profiles records.
+- Search groups public challenges, news, trends and organizations with locale-aware titles and safe internal links.
+- Added a compact Search entry to the approved V3 public Header.
+- Added public-route guard coverage for `/search`.
+- English and Arabic browser searches validated; no confidential workspace records are included.
+- Production debounced/API-backed search remains pending until a public REST search service exists.
+
+## Calls, Auth and Application Tracking (2026-12-02)
+- Redesigned `/calls` with V3 dark hero, featured opportunity, URL-backed filters, sorting and editorial call cards using existing call entities.
+- Public call discovery now excludes draft/governance/rejected records and only exposes supported public statuses.
+- Authentication routes are isolated outside `PublicLayout`; login no longer renders public header/footer or workspace-role shortcut buttons.
+- Login preserves safe locale-internal `returnTo` paths and routes participants to account on success without open redirects.
+- Sign-up and recovery pages reuse the V3 `AuthLayout`; no real credentials or fake email delivery are presented as complete.
+- Participant application listing now uses existing submissions, public statuses and existing status labels with All/Active/Action/Drafts/Closed filters.
+- Submission detail remains the canonical application detail implementation and now includes existing participant-visible state-transition history.
+- Browser snapshots validated the exact login return URL, `/calls`, and `/account/applications` routes.
+
+## Authentication Repair (2026-12-02)
+- Restored the shared two-column V3 AuthLayout with matching CSS and isolated auth routes outside PublicLayout.
+- Replaced simulated login role switching with an honest login form that reports the missing secure authentication backend.
+- Replaced profile-only registration redirect rows with a three-step profile/account/review wizard.
+- Registration preserves entered values, validates password/confirmation/email and provides consent review without claiming account creation.
+- Recovery and verification pages use AuthLayout and clearly report unavailable email/backend infrastructure.
+- Browser-validated `/en/login`, `/en/register`, `/fr/register` and `/ar/register`; registration profile and account steps executed successfully.
+- 390px Arabic registration screenshot confirmed stacked mobile auth layout and no public header/footer.
+
+## Resilience & Member States Page (2026-12-02)
+- Added `/resilience` V3 page composed of small components under `src/components/resilience/`: `ResilienceHero`, `IntelligenceGateways`, `SdgSelector`, `SdgChallengeTemplates`, `EvidencePanel`, `MemberStatesDirectory`; `ResiliencePage` only orchestrates state and composition.
+- Reused the existing motion foundation (`Lenis` + `GSAP`/`ScrollTrigger`) via `src/hooks/useResilienceMotion.ts`; no new animation or scroll provider added. Hero reuses the existing Three.js `HeroScene` (particle network, orbital rings, pointer tilt, offscreen pause, WebGL fallback and cleanup already built in).
+- Hero: staggered heading reveal, cursor-responsive particles, slow orbital rotation. Gateway cards: sequential ScrollTrigger reveal, hover lift and animated arrows. SDG tiles: staggered entrance, smooth selected-state transition, hover elevation. Challenge templates: short crossfade on SDG change. Country directory: single restrained container fade on filter change (no per-row animation for the 53 rows).
+- `prefers-reduced-motion` disables Lenis, GSAP reveals, crossfade and transitions; WebGL failure falls back to the CSS orbit badge.
+- Centralized external portal configuration remains in `src/data/resilience-links.ts` (`resilienceUrl`, `countryProfileUrl`, `RESILIENCE_GATEWAYS`); all external links open in new tabs with `rel="noopener noreferrer"`.
+- Added `src/i18n/strings/resilience.ts` (merged into `src/i18n/index.tsx`) covering page titles, gateway titles/descriptions, all 17 SDG titles/descriptions, 53 country names, region labels, filters, placeholders, challenge templates, external-link labels and empty states in EN/FR/AR (ISO3 codes unchanged).
+- Added a `07 / Resilience` entry to the existing `Header` mega-menu navigation array (`v3.menuResilience`).
+- Data source of truth respected: country/SDG figures remain on the Strategic Intelligence portal; challenge counts come from existing `db.calls` (published count for the evidence panel, open+geography count per country). No scraping, no invented endpoints, no confidential records exposed.
+- Typecheck and production build pass; `/en/resilience` and all resilience modules transform successfully on the running dev server (HTTP 200).
+
+## Backend and Tracking Blockers
+- No real authentication endpoint or secure session provider exists in this frontend workspace.
+- Participant roles and staff permissions remain browser-fixture based; backend ownership and IDOR enforcement remain unavailable.
+- Configurable public workflow stages and participant-released feedback require existing backend APIs and published field allowlists.
+
+## Remaining
+- Production authentication, secure registration, verification and password recovery require backend implementation.
+- Real news and published trends require existing/public API allowlists; current data is illustrative or from browser-fixture seed entities.
+- Challenge-linked submission route now opens existing applicant application form after participant role selection.
+
+## Integration Boundary
+- Do not introduce parallel authentication, challenge, application, evaluation, notification, upload or CMS models/services.
+- Future REST integration must wrap or replace `src/data/api.ts` and `src/data/store.ts` without changing existing screen contracts.
+- No schema migration or destructive database operation is authorized by this inventory.
+
+## Shared Public Shell (2026-12-02)
+- `PublicLayout` remains the shared public shell for all discovery, account and inner pages.
+- `Header` remains the approved V3 header with Intelligence, Challenges, Ecosystem, News, Menu, locale and account-aware actions.
+- `PublicPrimitives` provides reusable breadcrumbs, editorial page hero, feature card, empty state and status indicator components.
+- Inner public pages use `EditorialPageHero` and locale-preserving breadcrumbs without changing the approved homepage composition.
+- Expanded menu now links to locale-prefixed public routes and includes sign-in/account and Help actions.
+- Existing `MotionArtwork`, GSAP/Lenis and Three.js systems remain the shared motion foundation; no competing provider was added.
+- Production build passes after shared-shell integration.
+
+## Challenge Microsite (2026-12-02)
+- Replaced the existing call detail screen with a V3 editorial challenge microsite while preserving call data and application routes.
+- Added challenge-specific hero, sector/status, overview, eligibility, criteria, terms, timeline, related challenges and sticky details/actions.
+- Open challenges expose save, share and submit actions; upcoming/closed states disable submission with explicit status copy.
+- `/calls/:id` remains supported and `/challenges/:slug` is now available.
+- Unauthenticated submission redirects through `/login?returnTo=...` with a locale-safe internal challenge URL.
+- Authenticated submission resumes through the existing `/app/apply/:callId` form workflow; no duplicate idea/application model was created.
+- Browser validation passed for English, Arabic, both challenge route names and sign-in-to-submission resume.
