@@ -121,6 +121,15 @@
 - Data source of truth respected: country/SDG figures remain on the Strategic Intelligence portal; challenge counts come from existing `db.calls` (published count for the evidence panel, open+geography count per country). No scraping, no invented endpoints, no confidential records exposed.
 - Typecheck and production build pass; `/en/resilience` and all resilience modules transform successfully on the running dev server (HTTP 200).
 
+## Resilience Geographic Discovery Upgrade (2026-12-03)
+- Added a lazy-loaded Natural Earth 1:110m v5.1.1 country-boundary bundle (public domain) and documented provenance, license, generalization and disputed-boundary caveat in `src/data/geography/README.md`.
+- Added the Equal Earth SVG member-state map with direct `countryProfileUrl(ISO3)` anchors, small-country targets, search/region filtering shared with the page and directory, contextual country preview, zoom, reset, drag and pinch support. The map remains functional without WebGL.
+- Natural Earth also supplies point-only records for tiny features. Projection now accepts point geometries, and canonical Member States represented by points receive accessible map links at their supplied geographic coordinates instead of being dropped or assigned invented outlines.
+- Replaced the Resilience hero particle artwork with a geographic outline globe; the visible Member State total is derived from the canonical 53-country dataset. Existing portal destinations, the 87 source-backed development challenges, SDG evidence and directory records remain reused.
+- Added EN/FR/AR map and preview labels. Arabic retains RTL layout while the SVG geographic coordinate system remains unchanged. A route-local horizontal overflow clip keeps the full-bleed map from widening the page.
+- Live browser checks passed on English, French and Arabic routes. The rendered map exposes 53 unique Member State ISO3 links, including Guyana and Suriname; sample destinations MAR, AFG, SEN, IDN and PSE use the required HTTPS country-profile pattern and `noopener noreferrer`. Search/preview, institutional region filter counts, zoom/reset and the Arabic direction were checked; no browser exceptions remained after the point-geometry fix.
+- `npm run build` and `git diff --check` pass. A responsive mobile-sized browser viewport was not available in the connected browser during this check; existing responsive CSS is retained and mobile device verification remains pending.
+
 ## Backend and Tracking Blockers
 - No real authentication endpoint or secure session provider exists in this frontend workspace.
 - Participant roles and staff permissions remain browser-fixture based; backend ownership and IDOR enforcement remain unavailable.
