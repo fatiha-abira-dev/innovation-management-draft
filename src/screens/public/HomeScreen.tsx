@@ -101,10 +101,10 @@ export function HomeScreen() {
           const goal = SDGS.find(g => g.n === challenge.sdg)!;
           return <article className="challenge-card homepage-source-challenge" key={challenge.sourceRef} style={{ '--sdg-color': goal.color } as React.CSSProperties}>
             <Link className={`challenge-art art-${artwork}`} to={to(`challenges/${challenge.sourceRef}`)} aria-label={`Open ${challenge.title}`}><MotionArtwork type={artwork}/></Link>
-            <p className="challenge-meta"><i/> SDG {challenge.sdg} · {goal.title}</p>
+            <p className="challenge-meta"><i/> SDG {challenge.sdg} · {goal.title} · Open for applications (demo)</p>
             <h3><Link to={to(`challenges/${challenge.sourceRef}`)}>{challenge.title}</Link><ArrowUpRight /></h3>
             <p>{challenge.description}</p>
-            <Link className="homepage-challenge-cta" to={to(`challenges/${challenge.sourceRef}`)}>Explore challenge <ArrowUpRight/></Link>
+            <Link className="homepage-challenge-cta" to={to(`challenges/${challenge.sourceRef}`)}>Apply now <ArrowUpRight/></Link>
           </article>;
         })}</div>
       </section>

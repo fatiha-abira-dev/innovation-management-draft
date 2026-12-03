@@ -88,6 +88,7 @@ export const routes = (
       <Route element={<RequireView allow={['applicant']} />}>
         <Route path="app" element={<ApplicantDashboardScreen />} />
         <Route path="app/apply/:callId" element={<ApplicationFormScreen />} />
+        <Route path="app/submissions/:id/confirmation" element={<SubmissionDetailScreen />} />
         <Route path="app/submissions/:id" element={<SubmissionDetailScreen />} />
         <Route path="app/submissions/:id/revise" element={<RevisionScreen />} />
         <Route path="app/submissions/:id/appeal" element={<AppealScreen />} />

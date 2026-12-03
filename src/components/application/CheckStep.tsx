@@ -5,8 +5,8 @@ interface Props { fields: FormField[]; answers: Answers; consent: boolean; onFix
 export function CheckStep({ fields, answers, consent, onFix }: Props) {
   const { t, tr } = useI18n();
   const missing = [
-    ...fields.filter((f) => (answers[f.key] ?? '').trim().length < f.min).map((f) => ({ label: tr(f.label), step: 1, id: `f-${f.key}` })),
-    ...(consent ? [] : [{ label: t('a.step4'), step: 3, id: 'f-consent' }]),
+    ...fields.filter((f) => (answers[f.key] ?? '').trim().length < f.min).map((f) => ({ label: tr(f.label), step: ['title'].includes(f.key) ? 0 : ['problem','solution'].includes(f.key) ? 1 : f.key === 'budget' ? 2 : 3, id: `f-${f.key}` })),
+    ...(consent ? [] : [{ label: t('a.step4'), step: 5, id: 'f-consent' }]),
   ];
   return (
     <>

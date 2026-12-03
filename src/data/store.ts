@@ -1,5 +1,5 @@
 import type { Database } from '@/domain/types';
-import { createSeed, SCHEMA } from './seed';
+import { createSeed, ensureIcescoDemoApplications, ensureIcescoDemoCalls, SCHEMA } from './seed';
 
 const KEY = 'innovation-prototype';
 const listeners = new Set<() => void>();
@@ -7,7 +7,7 @@ const listeners = new Set<() => void>();
 function load(): Database {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Database | null;
-    if (saved?.schema === SCHEMA) return saved;
+    if (saved?.schema === SCHEMA) return ensureIcescoDemoApplications(ensureIcescoDemoCalls(saved));
   } catch { /* unreadable or blocked storage: use fresh seed data */ }
   return createSeed();
 }

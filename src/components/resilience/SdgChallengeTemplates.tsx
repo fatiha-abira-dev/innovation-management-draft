@@ -25,7 +25,7 @@ export function SdgChallengeTemplates({ selected }: { selected: number }) {
           {challenge.countriesMentioned.map((iso3) => countryNames.get(iso3) ?? iso3).join(', ')}
         </p>}
         <p className="icesco-source-ref">{t('r.sourceDocumentShort')} · {t('r.sourcePage', { page: challenge.sourcePage })}</p>
-        <Link className="resilience-challenge-link" to={to(`challenges/${challenge.sourceRef}`)}>View challenge <span aria-hidden="true">↗</span></Link>
+        <div className="resilience-challenge-actions"><Link className="resilience-challenge-link" to={to(`challenges/${challenge.sourceRef}`)}>View challenge <span aria-hidden="true">↗</span></Link><Link className="resilience-challenge-link" to={to(`challenges/${challenge.sourceRef}`)}>Apply now <span aria-hidden="true">↗</span></Link></div>
       </article>)}
       {challenges.length === 0 && <p className="sdg-empty">{t('r.sourceNoChallenges')}</p>}
     </div>

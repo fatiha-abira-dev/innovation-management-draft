@@ -19,7 +19,7 @@ function checkComplete(db: Database, s: Submission, answers: Answers, consent: b
 }
 export const saveDraft = (callId: string, id: string | undefined, input: DraftInput, locale: Locale) => mutate((db) => {
   const call = find(db.calls, callId);
-  require_(call.status === 'open' && call.version.closes_at > now(), 'call_closed');
+  require_(call.status === 'open' && (!call.version.closes_at || call.version.closes_at > now()), 'call_closed');
   let s = id ? own(db, id) : undefined;
   if (!s) {
     const existing = db.submissions.find((row) => row.lead_user_id === ACTOR && row.call_id === callId);
@@ -42,7 +42,7 @@ export const submitDraft = (id: string) => mutate((db) => {
   const version = find(db.submission_versions, s.current_version_id);
   require_(!version.submitted_at, 'locked');
   const call = find(db.calls, s.call_id);
-  require_(call.status === 'open' && call.version.closes_at > now(), 'call_closed');
+  require_(call.status === 'open' && (!call.version.closes_at || call.version.closes_at > now()), 'call_closed');
   checkComplete(db, s, version.answers, version.consent);
   version.submitted_at = now();
   moveSubmission(db, s, 'completeness_check', ACTOR, 'sys:submitted');
@@ -56,8 +56,8 @@ export const resubmit = (id: string, answers: Answers) => mutate((db) => {
   const request = openRevision(db, id);
   require_(Object.keys(answers).some((k) => answers[k] !== previous.answers[k]), 'no_change');
   checkComplete(db, s, answers, previous.consent);
-  if (s.status === 'revision_requested') require_(request && request.due_at > now(), 'deadline');
-  else require_(find(db.calls, s.call_id).version.closes_at > now(), 'deadline');
+  if (s.status === 'revision_requested') require_(request && (!request.due_at || request.due_at > now()), 'deadline');
+  else { const closesAt = find(db.calls, s.call_id).version.closes_at; require_(!closesAt || closesAt > now(), 'deadline'); }
   const version = { ...previous, id: `${s.id}-v${previous.number + 1}`, number: previous.number + 1, answers, previous_version_id: previous.id, submitted_at: now() };
   db.submission_versions.push(version);
   s.current_version_id = version.id;

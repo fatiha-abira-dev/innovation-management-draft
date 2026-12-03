@@ -42,6 +42,6 @@ export const returnCall = (id: string, reason: string) => mutate((db) => moveCal
 export const applyCallDates = () => mutate((db) => {
   db.calls.forEach((c) => {
     if (c.status === 'scheduled' && c.version.opens_at <= now()) moveCall(db, c.id, 'open', 'system', 'sys:opened');
-    if (c.status === 'open' && c.version.closes_at <= now()) moveCall(db, c.id, 'closed', 'system', 'sys:deadline');
+    if (c.status === 'open' && c.version.closes_at && c.version.closes_at <= now()) moveCall(db, c.id, 'closed', 'system', 'sys:deadline');
   });
 });

@@ -1,7 +1,55 @@
 import type { Answers, AppUser, Call, CallTranslation, CloseReason, Database, L10n, Locale, Organization, SubmissionStatus } from '@/domain/types';
+import { ICESCO_2026_CHALLENGES, icescoChallengeId } from '@/data/icesco-2026';
 
 export const SCHEMA = 1;
+/** Adds local-only application records for every imported challenge, idempotently and without deadlines. */
+export function ensureIcescoDemoCalls(db: Database): Database {
+  const template = db.calls.find((item) => item.id === 'c-ai') ?? db.calls[0];
+  if (!template) return db;
+  for (const challenge of ICESCO_2026_CHALLENGES) {
+    const id = icescoChallengeId(challenge);
+    const existing = db.calls.find((item) => item.id === id);
+    if (existing) {
+      if (existing.demo_source_id === id) existing.version.appeal_days = 0;
+      continue;
+    }
+    const demo = structuredClone(template);
+    demo.id = id; demo.demo_source_id = id; demo.status = 'open'; demo.geography = 'all';
+    demo.version.opens_at = ''; demo.version.closes_at = ''; demo.version.appeal_days = 0;
+    demo.version.translations = Object.fromEntries((['en', 'fr', 'ar'] as Locale[]).map((locale) => [locale, {
+      title: challenge.title, summary: challenge.description, criteria: '', terms: '', status: 'approved',
+    }])) as Record<Locale, CallTranslation>;
+    db.calls.push(demo);
+  }
+  return db;
+}
 const L = (en: string, fr: string, ar: string): L10n => ({ en, fr, ar });
+
+/** Representative, explicitly fictional applicant examples for the browser-only experience. */
+export function ensureIcescoDemoApplications(db: Database): Database {
+  const seededRevision = db.revision_requests.find((request) => request.submission_id === 'demo-icesco-revision' && request.changes === 'Fictional revision instructions for UI preview.');
+  if (seededRevision) delete seededRevision.due_at;
+  const examples: { id: string; title: string; status: SubmissionStatus; challengeIndex: number; closeReason?: CloseReason }[] = [
+    { id: 'demo-icesco-review', title: 'DEMO — Poverty-line vulnerability and local assistance pathways', status: 'review', challengeIndex: 0 },
+    { id: 'demo-icesco-revision', title: 'DEMO — At-risk household support across the higher poverty line', status: 'revision_requested', challengeIndex: 1 },
+    { id: 'demo-icesco-selected', title: 'DEMO — Crisis-sensitive poverty data and response planning', status: 'approved', challengeIndex: 2 },
+    { id: 'demo-icesco-closed', title: 'DEMO — Closing household survey coverage gaps', status: 'closed', challengeIndex: 3, closeReason: 'not_shortlisted' },
+    { id: 'demo-icesco-draft', title: 'DEMO — Climate-smart smallholder agriculture', status: 'draft', challengeIndex: 4 },
+  ];
+  const now = new Date().toISOString();
+  for (const [index, item] of examples.entries()) {
+    if (db.submissions.some(row => row.id === item.id)) continue;
+    const callId = icescoChallengeId(ICESCO_2026_CHALLENGES[item.challengeIndex]);
+    const versionId = `${item.id}-v1`;
+    db.submissions.push({ id: item.id, reference: `DEMO-ICESCO-${String(index + 1).padStart(2, '0')}`, call_id: callId, lead_user_id: 'u-applicant', organization_id: 'o-atlas', original_locale: 'en', status: item.status, close_reason: item.closeReason, current_version_id: versionId });
+    db.submission_versions.push({ id: versionId, submission_id: item.id, number: 1, answers: { title: item.title, problem: 'Fictional demonstration proposal for interface testing.', solution: 'Fictional prototype concept co-designed with the affected community.', beneficiaries: 'Fictional example beneficiaries.', evidence: 'Example evaluation approach for UI testing only.', budget: 'Planning assumptions omitted in this fictional preview.' }, documents: [], consent: true, submitted_at: item.status === 'draft' ? undefined : now });
+    const paths: SubmissionStatus[] = item.status === 'review' ? ['draft','completeness_check','eligibility','assignment','review'] : item.status === 'revision_requested' ? ['draft','completeness_check','eligibility','assignment','review','revision_requested'] : item.status === 'approved' ? ['draft','completeness_check','eligibility','assignment','review','panel','due_diligence','decision','approved'] : item.status === 'closed' ? ['draft','completeness_check','closed'] : ['draft'];
+    paths.slice(1).forEach((to, i) => db.state_transitions.push({ id: `${item.id}-tr-${i}`, object_type: 'submission', object_id: item.id, from_status: paths[i], to_status: to, actor_id: 'u-programme', reason: 'Fictional seeded UI demonstration event.', occurred_at: now }));
+    if (item.status === 'revision_requested') db.revision_requests.push({ id: `${item.id}-request`, submission_id: item.id, source_version_id: versionId, changes: 'Fictional revision instructions for UI preview.', target_stage: 'review', status: 'open' });
+    if (item.status === 'approved') db.decisions.push({ id: `${item.id}-decision`, submission_version_id: versionId, outcome: 'approved', reason: 'Fictional outcome for interface testing.', authority: 'Demo workflow only', conditions: '', decided_by: 'u-programme', decided_at: now });
+  }
+  return db;
+}
 const DAY = 86400000;
 
 const countries: [string, L10n][] = [
@@ -158,5 +206,7 @@ export function createSeed(): Database {
   addSubmission(14, 'o-atlas', 'u-applicant', 'Robotics competition travel fund', 'closed', 'c-water', 'en', 4, { reason: 'ineligible', from: 'eligibility', text: 'The proposal funds travel and does not address the theme of the call.' });
   db.notifications.push({ id: 'n-seed', user_id: 'u-applicant', template: 'closed', submission_id: 's-14', created_at: at(-4), read: false });
   db.audit_events.sort((a, b) => a.occurred_at.localeCompare(b.occurred_at));
+  ensureIcescoDemoCalls(db);
+  ensureIcescoDemoApplications(db);
   return db;
 }

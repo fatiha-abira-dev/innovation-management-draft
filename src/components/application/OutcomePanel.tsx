@@ -14,7 +14,7 @@ export function OutcomePanel({ submission: s }: { submission: Submission }) {
   const decision = db.decisions.findLast((d) => versionIds.includes(d.submission_version_id) && d.outcome !== 'revision');
   const last = historyOf(db, s.id).at(-1);
   if (s.status === 'incomplete' && last) return <Section title={t('a.requested')} tone="attention"><p dir="auto">{reason(last.reason)}</p></Section>;
-  if (request) return <Section title={t('a.requested')} tone="attention"><p dir="auto">{request.changes}</p><Facts items={[[t('c.deadline'), dateTime(request.due_at)]]} /></Section>;
+  if (request) return <Section title={t('a.requested')} tone="attention"><p dir="auto">{request.changes}</p>{request.due_at && <Facts items={[[t('c.deadline'), dateTime(request.due_at)]]} />}</Section>;
   if (s.status !== 'approved' && s.status !== 'closed') return null;
   const text = decision?.reason ?? (last ? reason(last.reason) : '');
   const items: [string, string][] = [[t('c.reason'), text]];

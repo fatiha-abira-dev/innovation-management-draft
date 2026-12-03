@@ -24,7 +24,7 @@ export interface Challenge { id: string; title: L10n; statement: L10n; signal_id
 export interface FormField { key: string; label: L10n; help: L10n; min: number }
 export interface Criterion { id: string; label: L10n; weight: number; max_score: number }
 export interface CallTranslation { title: string; summary: string; criteria: string; terms: string; status: TranslationStatus }
-export interface Call { id: string; theme_id: string; status: CallStatus; geography: 'all' | string; version: CallVersion }
+export interface Call { id: string; theme_id: string; status: CallStatus; geography: 'all' | string; version: CallVersion; demo_source_id?: string }
 export interface CallVersion {
   number: number; opens_at: string; closes_at: string; min_reviews: number; appeal_days: number;
   form_definition: FormField[]; eligibility_checklist: { id: string; label: L10n }[];
@@ -47,7 +47,7 @@ export interface Review { id: string; review_assignment_id: string; scores: Reco
 export interface PanelRecord { id: string; submission_version_id: string; minutes: string; dissent: string; recommendation: string; created_at: string }
 export interface DueDiligence { id: string; submission_version_id: string; feasibility: string; risks: string; resource_estimate: string; completed_at: string }
 export interface Decision { id: string; submission_version_id: string; outcome: 'approved' | 'conditional' | 'rejected' | 'revision'; reason: string; authority: string; conditions: string; decided_by: string; decided_at: string }
-export interface RevisionRequest { id: string; submission_id: string; source_version_id: string; decision_id?: string; changes: string; due_at: string; target_stage: ReentryStage; status: 'open' | 'answered' | 'declined' }
+export interface RevisionRequest { id: string; submission_id: string; source_version_id: string; decision_id?: string; changes: string; due_at?: string; target_stage: ReentryStage; status: 'open' | 'answered' | 'declined' }
 export interface Appeal { id: string; submission_id: string; grounds: string; status: 'filed' | 'under_review'; filed_at: string }
 
 export interface Initiative { id: string; decision_id?: string; submission_id?: string; title: string; theme_id: string; country_id: string; objectives: string; owner_id: string; status: InitiativeStatus; next_review_at: string; conditions?: string; learning_note?: string; disposition?: string }

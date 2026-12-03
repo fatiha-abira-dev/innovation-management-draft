@@ -1419,6 +1419,10 @@ export const ICESCO_2026_GOALS: IcescoGoalSnapshot[] = [
   }
 ];
 
+export const icescoChallengeId = (challenge: IcescoChallenge) => `ICESCO-2026-SDG${String(challenge.sdg).padStart(2, '0')}-${String(challenge.number).padStart(2, '0')}`;
+/** Frontend demonstration availability, derived from the canonical imported challenge set. */
+export const ICESCO_DEMO_OPEN_CHALLENGES = new Set(ICESCO_2026_CHALLENGES.map(icescoChallengeId));
+export const isIcescoDemoChallengeOpen = (id: string) => ICESCO_DEMO_OPEN_CHALLENGES.has(id.toUpperCase());
 export function getIcescoChallenges(sdg: number): IcescoChallenge[] { return ICESCO_2026_CHALLENGES.filter((item) => item.sdg === sdg); }
 export function getIcescoGoal(sdg: number): IcescoGoalSnapshot | undefined { return ICESCO_2026_GOALS.find((item) => item.sdg === sdg); }
 

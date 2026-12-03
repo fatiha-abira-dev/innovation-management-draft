@@ -188,7 +188,7 @@
 - The source DOCX's indicator tables are SDG-level context; it does not define a one-to-one challenge-to-indicator relation. The UI labels this limitation rather than asserting a false mapping.
 - The preview-only allowed-host entry is temporary and must be removed after browser verification; do not commit it. No Git commit or push was requested for this continuation.
 - This checkpoint supersedes the earlier pending-scope note for the public catalog, detail pages, homepage featuring, Resilience links, and structured indicator tables; those items are now implemented.
-- Cleanup complete: the temporary Vite preview-host allowance has been removed and the preview process stopped. Changes remain local and uncommitted.
+- Cleanup complete: the temporary Vite preview-host allowance has been removed; the dev server remains available on loopback, while the external preview proxy is intentionally blocked. Changes remain local and uncommitted.
 
 
 ## Applicant UI Preview Access (2026-12-03)
@@ -196,3 +196,13 @@
 - The action is an explicitly labeled client-side prototype persona switch, not authentication; it is excluded from production builds and the browser-backed demo data remains non-isolated.
 - A locale-scoped internal `returnTo` is honored after preview entry; external or cross-locale destinations fall back to the Applicant workspace.
 - No real credentials, password/session mechanism, secure authorization, or backend persistence were added.
+
+## ICESCO V3 Applicant Journey (2026-12-03)
+- The canonical 87-entry ICESCO source snapshot now backs open-for-applications demo availability across the challenges catalog, imported challenge detail, homepage/resilience discovery and existing frontend call state. Original imported titles/descriptions and report evidence/source fields remain unchanged; imported demo calls have no open/close dates or invented awards/funding.
+- `Apply now` routes through the existing participant session and application form, preserves the selected challenge and locale on sign-in return, detects existing drafts/submissions/revision requests, and avoids creating a duplicate application. This remains a browser-only demonstration, not a real ICESCO submission or authentication service.
+- Applicant experience reuses existing records/routes for a six-step V3 application form, local draft save/resume, fictional confirmation receipt, Innovation Space dashboard, My Applications filters, and tracking. Representative seeded states cover evaluation, revision, selection, non-selection and draft; fixture seeding is idempotent and skips existing application records to preserve user edits.
+- Removed fabricated dates from the seeded revision example and disabled inherited appeal-window dates on imported demo calls. Real configured revision requests still enforce their actual deadlines; optional dates are not rendered as empty or made-up values.
+- Applicant labels are available through the existing EN/FR/AR translation system; Arabic RTL list and mobile rendering were inspected. Application tracking marks stages after a terminal unsuccessful outcome as `Not reached`, rather than completed.
+- Browser QA previously verified all 87 imported rows as open, Apply-to-login-return-to-selected-form, draft save/resume, a fictional local submission and receipt, visibility in My Applications, and Active/Closed/Drafts/Action required filters. The persistent browser confirmed the receipt's demo disclosure. Responsive Chromium captures are under `/home/ubuntu/screenshots/icesco-v3/`: challenges at 360, 390, 768, 1024, 1440 and 1920 widths; applicant list at English 360/390 and Arabic 390; challenge detail at 390.
+- After removing the temporary Vite preview-host allowlist, the external preview proxy was blocked as expected; no temporary host exception remains. The deadline-cleanup code was validated with typecheck/build/diff checks, but the proxy browser could not be reloaded afterward. No backend/API/database files were changed, and current work remains uncommitted and unpushed.
+- Final `npm run typecheck`, `npm run build`, and `git diff --check` passed. The build retains the repository's existing large-chunk advisory.
