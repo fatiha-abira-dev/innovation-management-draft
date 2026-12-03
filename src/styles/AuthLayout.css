@@ -62,6 +62,9 @@
 .v3-auth-layout .v3-pill:hover svg { transform: translate(2px,-2px); }
 .v3-auth-layout .v3-pill:disabled { opacity: .55; cursor: not-allowed; }
 .v3-auth-layout .v3-auth-panel > .v3-pill { width: 100%; }
+.v3-auth-layout .v3-demo-preview { display: grid; gap: 8px; padding-block-start: 4px; }
+.v3-auth-layout .v3-demo-preview .v3-pill { width: 100%; }
+.v3-auth-layout .v3-demo-preview p { margin: 0; color: var(--auth-muted); font-size: 11px; line-height: 1.5; }
 .v3-auth-layout .v3-auth-links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding-block-start: 18px; margin: 0; border-block-start: 1px solid var(--auth-line); }
 .v3-auth-layout .v3-auth-links a, .v3-auth-layout .v3-auth-back { color: var(--auth-blue); font-size: 13px; font-weight: 600; text-decoration: none; }
 .v3-auth-layout .v3-auth-links a:hover, .v3-auth-layout .v3-auth-back:hover { text-decoration: underline; }

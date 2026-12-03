@@ -189,3 +189,10 @@
 - The preview-only allowed-host entry is temporary and must be removed after browser verification; do not commit it. No Git commit or push was requested for this continuation.
 - This checkpoint supersedes the earlier pending-scope note for the public catalog, detail pages, homepage featuring, Resilience links, and structured indicator tables; those items are now implemented.
 - Cleanup complete: the temporary Vite preview-host allowance has been removed and the preview process stopped. Changes remain local and uncommitted.
+
+
+## Applicant UI Preview Access (2026-12-03)
+- Added a development-build-only `Try the demo account` action on the sign-in page so QA can preview the existing seeded Applicant interface without credentials.
+- The action is an explicitly labeled client-side prototype persona switch, not authentication; it is excluded from production builds and the browser-backed demo data remains non-isolated.
+- A locale-scoped internal `returnTo` is honored after preview entry; external or cross-locale destinations fall back to the Applicant workspace.
+- No real credentials, password/session mechanism, secure authorization, or backend persistence were added.
