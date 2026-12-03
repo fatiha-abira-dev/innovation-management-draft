@@ -15,6 +15,7 @@ export function Header() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const { view } = useSession();
+  const isActive = (path: string) => pathname === to(path) || pathname.startsWith(`${to(path)}/`);
 
   const close = () => setOpen(false);
   useEffect(() => {
@@ -31,13 +32,13 @@ export function Header() {
   }, [open]);
 
   const nav = [
-    ['01', t('v3.menuDiscover'), ''], ['02', t('v3.intelligenceEyebrow').replace(/^03 \/ /, ''), 'intelligence'], ['03', t('v3.challengesEyebrow').replace(/^02 \/ /, ''), 'calls'],
+    ['01', t('v3.menuDiscover'), ''], ['02', t('v3.intelligenceEyebrow').replace(/^03 \/ /, ''), 'intelligence'], ['03', t('v3.headerChallenges'), 'challenges'],
     ['04', t('v3.ecosystemEyebrow').replace(/^04 \/ /, ''), 'ecosystem'], ['05', t('v3.menuPrograms'), 'programs'], ['06', t('v3.knowledgeEyebrow').replace(/^06 \/ /, ''), 'knowledge'],
     ['07', t('v3.menuResilience'), 'resilience']
   ] as const;
   return <>
     <header className="v3-header"><a className="v3-brand" href={to()} aria-label="ICESCO Innovation Hub"><strong>ICESCO</strong><span>INNOVATION HUB</span></a>
-      <nav className="v3-desktop-nav" aria-label={t('app.menu')}><a href={to('intelligence')}>{t('v3.headerIntelligence')}</a><a href={to('calls')}>{t('v3.headerChallenges')}</a><a href={to('ecosystem')}>{t('v3.headerEcosystem')}</a></nav>
+      <nav className="v3-desktop-nav" aria-label={t('app.menu')}><a className={isActive('intelligence') ? 'is-active' : ''} aria-current={isActive('intelligence') ? 'page' : undefined} href={to('intelligence')}>{t('v3.headerIntelligence')}</a><a className={isActive('challenges') ? 'is-active' : ''} aria-current={isActive('challenges') ? 'page' : undefined} href={to('challenges')}>{t('v3.headerChallenges')}</a><a className={isActive('resilience') ? 'is-active' : ''} aria-current={isActive('resilience') ? 'page' : undefined} href={to('resilience')}>{t('v3.menuResilience')}</a><a className={isActive('ecosystem') ? 'is-active' : ''} aria-current={isActive('ecosystem') ? 'page' : undefined} href={to('ecosystem')}>{t('v3.headerEcosystem')}</a></nav>
       <div className="v3-header-actions"><a className="v3-header-icon" href={to('search')} aria-label="Search"><Search /></a><a className="v3-news-link" href={to('news')}>News</a><button ref={trigger} className="v3-menu-button" type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-controls="mega-menu">{open ? <X /> : <Menu />}<span>{t('v3.menu')}</span></button>{view === 'visitor' ? <button className="v3-pill join" type="button" onClick={() => navigate(to('join'))}>{t('v3.join')} <ArrowUpRight /></button> : <button className="v3-pill join" type="button" onClick={() => navigate(to('account'))}>Account <ArrowUpRight /></button>}</div>
     </header>
     {open && <div id="mega-menu" ref={panel} className="v3-mega" role="dialog" aria-modal="true" aria-label="Menu">

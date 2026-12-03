@@ -1,4 +1,4 @@
-import { Route } from 'react-router-dom';
+import { Navigate, Route, useLocation, useParams } from 'react-router-dom';
 import { NotAvailable } from '@/components/layout/NotAvailable';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { RequireView } from '@/components/layout/RequireView';
@@ -31,13 +31,23 @@ import { LeadershipDashboardScreen } from '@/screens/leadership/LeadershipDashbo
 import { UsersScreen } from '@/screens/admin/UsersScreen';
 import { AuditScreen } from '@/screens/admin/AuditScreen';
 import { ResiliencePage } from '@/screens/public/ResiliencePage';
+import { usePath } from '@/hooks/usePath';
+
+function LegacyCallsRedirect() {
+  const { search, pathname } = useLocation();
+  const { id } = useParams();
+  const { to } = usePath();
+  const suffix = pathname.endsWith('/calls') ? '' : `/${id ?? ''}`;
+  return <Navigate to={`${to(`challenges${suffix}`)}${search}`} replace />;
+}
 
 export const routes = (
   <>
     <Route element={<PublicLayout />}>
       <Route index element={<HomeScreen />} />
-      <Route path="calls" element={<CallsScreen />} />
-      <Route path="calls/:id" element={<CallDetailScreen />} />
+      <Route path="calls" element={<LegacyCallsRedirect />} />
+      <Route path="calls/:id" element={<LegacyCallsRedirect />} />
+      <Route path="challenges" element={<CallsScreen />} />
       <Route path="challenges/:slug" element={<CallDetailScreen />} />
       <Route path="knowledge" element={<KnowledgeScreen />} />
       <Route path="help" element={<HelpPage />} />

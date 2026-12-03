@@ -162,3 +162,21 @@
 - Source-to-import comparison passed for all 87 exact titles and descriptions; all 17 SDGs and stable (SDG, challenge number) keys validated. SDG 8 is intentionally four imported numbered entries although its heading announces five; no fifth challenge was invented.
 - `npm run build` (including `tsc --noEmit`) passed. Browser content validation passed for SDG 4 (six challenges and 2026 summary) and interactive SDG 9 selection (seven challenges; 41.9 Member State average and 73.0 World aggregate shown).
 - Scope limits: this project remains a frontend prototype without a backend/database; the dataset is a static local snapshot, not a transactional/idempotent database import. Indicator-table rows have not yet been normalized/imported, and report challenges are not operational calls and do not accept submissions by default. Full public challenge catalog/detail, homepage featuring, workspace management, and production authorization integration remain pending.
+
+
+## Public Challenges Consolidation Update (2026-12-03)
+- The existing `CallsScreen` now serves as the canonical `/:locale/challenges` catalog; the legacy `/:locale/calls` route redirects and preserves query parameters. Existing operational call detail URLs remain supported, and operational opportunities are shown separately from report evidence.
+- The source-backed 87-challenge snapshot drives the catalog, three homepage featured cards, and Resilience links. The homepage selection is SDG 4 early childhood education, SDG 9 low R&D investment, and SDG 6 MENA water stress; each has its own `MotionArtwork` and source detail link.
+- Imported detail pages preserve source descriptions, explicit country references/profile links, source year/page and related challenges. Source records accurately state that applications are not enabled.
+- Extracted 101 indicator rows from Tables 2–18 of the canonical DOCX and added them to the same `icesco-2026.ts` data module. Detail pages show the corresponding full SDG-level table, including data counts, rating counts, optional worsening counts and medians. Each view states that the source does not map the rows one-to-one to individual challenge entries.
+- Reused established EN/FR/AR SDG and country translations for the catalog. Fixed the result-range label (for example, seven filtered rows now display `1–7 of 7`) and localized the SDG summary label.
+- Actual browser checks passed for SDG 4 keyword/filter results, interactive SDG 9 selection and count, legacy redirect with `?sdg=4&q=education`, source challenge detail with the SDG 9 indicator table, and the expanded menu's Resilience entry. Chromium captures at 375px verified the responsive homepage featured cards, Challenges listing and imported detail; the three homepage cards stack and all artworks remain visible.
+- Final production build and `git diff --check` pass. The existing Vite large-chunk advisory remains.
+
+### Remaining scope and boundaries
+- No secure authentication/session provider or backend/database exists in this workspace. Do not present the prototype persona selector/local browser store as secure demo login, server-side authorization, cross-device persistence or participant-isolated storage. A production-grade demo account and end-to-end submit/track journey need that infrastructure and explicit demo-mode isolation.
+- The existing operational-call form, submission, draft and tracking implementation remains the only application workflow. The 87 report challenges are not converted into calls, and no fictional applications or submission successes were seeded.
+- The source DOCX's indicator tables are SDG-level context; it does not define a one-to-one challenge-to-indicator relation. The UI labels this limitation rather than asserting a false mapping.
+- The preview-only allowed-host entry is temporary and must be removed after browser verification; do not commit it. No Git commit or push was requested for this continuation.
+- This checkpoint supersedes the earlier pending-scope note for the public catalog, detail pages, homepage featuring, Resilience links, and structured indicator tables; those items are now implemented.
+- Cleanup complete: the temporary Vite preview-host allowance has been removed and the preview process stopped. Changes remain local and uncommitted.

@@ -1,9 +1,12 @@
 import { useI18n, type Key } from '@/i18n';
 import { getIcescoChallenges, ICESCO_SOURCE } from '@/data/icesco-2026';
 import { MEMBER_STATES } from '@/data/resilience';
+import { Link } from 'react-router-dom';
+import { usePath } from '@/hooks/usePath';
 
 export function SdgChallengeTemplates({ selected }: { selected: number }) {
   const { t } = useI18n();
+  const { to } = usePath();
   const challenges = getIcescoChallenges(selected);
   const sdgName = t(`r.sdg.${selected}` as Key);
   const countryNames = new Map(MEMBER_STATES.map((country) => [country.iso3, t(`r.country.${country.iso3}` as Key)]));
@@ -22,6 +25,7 @@ export function SdgChallengeTemplates({ selected }: { selected: number }) {
           {challenge.countriesMentioned.map((iso3) => countryNames.get(iso3) ?? iso3).join(', ')}
         </p>}
         <p className="icesco-source-ref">{t('r.sourceDocumentShort')} · {t('r.sourcePage', { page: challenge.sourcePage })}</p>
+        <Link className="resilience-challenge-link" to={to(`challenges/${challenge.sourceRef}`)}>View challenge <span aria-hidden="true">↗</span></Link>
       </article>)}
       {challenges.length === 0 && <p className="sdg-empty">{t('r.sourceNoChallenges')}</p>}
     </div>
