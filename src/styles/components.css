@@ -600,3 +600,44 @@ html:lang(ar) .resilience-hero-scrim{background:linear-gradient(270deg,#080e19 0
 @media(prefers-reduced-motion:reduce){.applicant-orbit-art i{animation:none}}
 .track li.not-reached{opacity:.48;text-decoration:line-through;text-decoration-color:#98a4b4}.track li.now{animation:stage-pulse 2.4s ease-in-out infinite}@keyframes stage-pulse{50%{box-shadow:0 0 0 5px #163c8b12}}@media(prefers-reduced-motion:reduce){.track li.now{animation:none}}
 .application-progress{height:4px;background:#dce3df;border-radius:10px;margin-top:.65rem;overflow:hidden}.application-progress i{display:block;height:100%;background:#163c8b;border-radius:10px;transition:width .45s ease}.application-row:hover .application-progress i{background:#00896f}@media(prefers-reduced-motion:reduce){.application-progress i{transition:none}}
+
+
+/* Resilience hero: keep the globe and member count inside the hero. */
+@media (min-width: 861px) {
+  .resilience-hero-art {
+    inset-block-start: 84px;
+    inset-block-end: 24px;
+    inset-inline-end: 4%;
+    width: min(44vw, 540px);
+    height: auto;
+    aspect-ratio: auto;
+    grid-template-rows: minmax(0, 1fr);
+    overflow: visible;
+  }
+
+  .resilience-earth-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+  }
+
+  .resilience-member-count {
+    inset-inline-start: 7%;
+    inset-block-end: 5%;
+    width: 112px;
+    height: 112px;
+  }
+}
+
+@media (max-width: 860px) {
+  .resilience-hero-art {
+    width: min(100%, 460px);
+    margin: 0 auto 12px;
+  }
+
+  .resilience-member-count {
+    inset-block-end: 7%;
+  }
+}
