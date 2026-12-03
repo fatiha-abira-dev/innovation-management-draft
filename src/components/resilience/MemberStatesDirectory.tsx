@@ -34,6 +34,7 @@ export function MemberStatesDirectory({ countries, total, query, onQuery, region
       </select></label>
       {hasFilters && <button type="button" onClick={onClear}>{t('r.clearFilters')}</button>}
     </div>
+    <p className="icesco-source-note">{t('r.countryChallengeContext')}</p>
     <div className="member-table-wrap">
       <table className="member-table">
         <thead><tr><th>{t('r.thCountry')}</th><th>{t('r.thRegion')}</th><th>{t('r.thChallenges')}</th><th>{t('r.thProfile')}</th></tr></thead>

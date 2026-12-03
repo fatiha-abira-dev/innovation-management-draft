@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ICESCO_2026_CHALLENGES, getIcescoChallenges } from '@/data/icesco-2026';
 import { MEMBER_STATES } from '@/data/resilience';
 import { resilienceUrl } from '@/data/resilience-links';
 import { useDb } from '@/hooks/useDb';
@@ -28,8 +29,10 @@ export function ResiliencePage() {
       || t(`r.country.${c.iso3}` as Key).toLowerCase().includes(needle));
   }), [query, region, t]);
 
-  const publishedChallenges = db.calls.filter(c => c.status !== 'draft' && c.status !== 'governance_review' && c.status !== 'rejected').length;
-  const challengeCount = (iso3: string) => db.calls.filter(x => x.status === 'open' && (x.geography === 'all' || x.geography === iso3.toLowerCase())).length;
+  const openCallCount = db.calls.filter(call => call.status === 'open').length;
+  const sourceChallengeCount = getIcescoChallenges(selectedSdg).length;
+  // Directory counts represent explicit country mentions in source challenge descriptions, not goal-level red ratings.
+  const challengeCount = (iso3: string) => ICESCO_2026_CHALLENGES.filter(challenge => challenge.countriesMentioned.includes(iso3)).length;
   const hasFilters = query.trim() !== '' || region !== 'all';
 
   return <div className="resilience-v3">
@@ -41,7 +44,7 @@ export function ResiliencePage() {
         <SdgSelector selected={selectedSdg} onSelect={setSelectedSdg} context={context} onContext={setContext} />
         <div className="sdg-composition">
           <SdgChallengeTemplates selected={selectedSdg} />
-          <EvidencePanel selected={selectedSdg} challengeCount={publishedChallenges} />
+          <EvidencePanel selected={selectedSdg} sourceChallengeCount={sourceChallengeCount} openCallCount={openCallCount} />
         </div>
       </section>
       <MemberStatesDirectory

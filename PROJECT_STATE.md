@@ -153,3 +153,12 @@
 - Unauthenticated submission redirects through `/login?returnTo=...` with a locale-safe internal challenge URL.
 - Authenticated submission resumes through the existing `/app/apply/:callId` form workflow; no duplicate idea/application model was created.
 - Browser validation passed for English, Arabic, both challenge route names and sign-in-to-submission resume.
+
+## ICESCO 2026 SDG Source Snapshot (2026-12-03)
+- Added `src/data/icesco-2026.ts` as a canonical English source snapshot from `Development Challenges of ICESCO Member States` (2026): 87 numbered challenges, stable `ICESCO-2026-SDGnn-nn` source references, exact original titles/descriptions, source pages, and only explicitly named challenge-country references.
+- Added the 17-goal Table 1 summary as a dated snapshot: Member State unweighted average, SDSN World aggregate, assessed-country count, goal-level dashboard rating counts, and decreasing-trend count.
+- Reused the existing Resilience SDG selector and country directory to display source challenges and explicit country mentions; kept report snapshots separate from open operational innovation calls and retained the existing Strategic Intelligence portal links.
+- Added EN/FR/AR labels clarifying that the source text is English, 2026 statistics are not live data, and country counts are explicit mentions rather than exhaustive affected-country lists.
+- Source-to-import comparison passed for all 87 exact titles and descriptions; all 17 SDGs and stable (SDG, challenge number) keys validated. SDG 8 is intentionally four imported numbered entries although its heading announces five; no fifth challenge was invented.
+- `npm run build` (including `tsc --noEmit`) passed. Browser content validation passed for SDG 4 (six challenges and 2026 summary) and interactive SDG 9 selection (seven challenges; 41.9 Member State average and 73.0 World aggregate shown).
+- Scope limits: this project remains a frontend prototype without a backend/database; the dataset is a static local snapshot, not a transactional/idempotent database import. Indicator-table rows have not yet been normalized/imported, and report challenges are not operational calls and do not accept submissions by default. Full public challenge catalog/detail, homepage featuring, workspace management, and production authorization integration remain pending.
