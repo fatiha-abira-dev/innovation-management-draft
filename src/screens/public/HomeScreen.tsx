@@ -469,18 +469,18 @@ function HeroRibbon() {
 }
 
 function HeroCardCarousel({ to }: { to: (path: string) => string }) {
-  const { t, tr, number } = useI18n();
+  const { t, tr, number, locale } = useI18n();
   const db = useDb();
   const rootRef = useRef<HTMLElement>(null);
+  const slotsRef = useRef<Array<HTMLDivElement | null>>([]);
   const cardsRef = useRef<Array<HTMLElement | null>>([]);
-  const stackOffsets = useRef<Array<{ x: number; y: number }>>([]);
   const pauseRef = useRef({ user: false, hover: false, focus: false, visible: false, scroll: false });
+  const layoutStateRef = useRef<'CAROUSEL' | 'MORPHING' | 'EXPANDED'>('CAROUSEL');
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const [reduce, setReduce] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const signals = db.signals.slice(0, 5);
   const [selectedSignal, setSelectedSignal] = useState(0);
-  const [viewportWidth, setViewportWidth] = useState(() => typeof window === 'undefined' ? 0 : window.innerWidth);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const goals = [4, 9, 6].map(id => SDGS.find(item => item.n === id)!);
 
@@ -493,38 +493,32 @@ function HeroCardCarousel({ to }: { to: (path: string) => string }) {
 
   useEffect(() => {
     const root = rootRef.current;
-    const cards = cardsRef.current.filter(Boolean) as HTMLElement[];
-    if (!root || cards.length !== 4) return;
+    const slots = slotsRef.current.filter(Boolean) as HTMLDivElement[];
+    if (!root || slots.length !== 4) return;
 
     const media = gsap.matchMedia();
     media.add({ desktopMotion: '(min-width: 768px) and (prefers-reduced-motion: no-preference)', mobile: '(max-width: 767px)', reduced: '(prefers-reduced-motion: reduce)' }, context => {
       const { desktopMotion } = context.conditions as { desktopMotion: boolean; mobile: boolean; reduced: boolean };
       if (!desktopMotion) {
         const mobile = window.matchMedia('(max-width: 767px)').matches;
+        root.classList.add('is-motion-static');
         root.classList.toggle('is-mobile-static', mobile);
         const observer = mobile ? new IntersectionObserver(([entry]) => root.classList.toggle('is-visible', entry.isIntersecting && entry.intersectionRatio > 0.05), { threshold: [0, 0.05, 0.2] }) : null;
         observer?.observe(root);
-        return () => { observer?.disconnect(); root.classList.remove('is-mobile-static', 'is-visible'); };
+        return () => { observer?.disconnect(); root.classList.remove('is-motion-static', 'is-mobile-static', 'is-visible'); };
       }
 
     const rtl = document.documentElement.dir === 'rtl';
     const layout = () => {
-      gsap.set(cards, { clearProps: 'transform' });
-      const targetX = window.innerWidth * (rtl ? 0.28 : 0.72);
-      const targetY = window.innerHeight * (window.innerWidth <= 600 ? 0.22 : window.innerWidth <= 860 ? 0.32 : 0.46);
-      stackOffsets.current = cards.map(card => {
-        const rect = card.getBoundingClientRect();
+      gsap.set(slots, { clearProps: 'transform' });
+      const compactTablet = window.innerWidth <= 860;
+      const targetX = window.innerWidth * (compactTablet ? (rtl ? 0.23 : 0.77) : (rtl ? 0.32 : 0.68));
+      const targetY = window.innerHeight * (window.innerWidth <= 600 ? 0.22 : compactTablet ? 0.72 : window.innerWidth <= 1023 ? 0.46 : 0.53);
+      const offsets = slots.map(slot => {
+        const rect = slot.getBoundingClientRect();
         return { x: targetX - (rect.left + rect.width / 2), y: targetY - (rect.top + rect.height / 2) };
       });
-      const depths = cards.map((_, i) => (i - active + cards.length) % cards.length);
-      cards.forEach((card, i) => gsap.set(card, {
-        x: stackOffsets.current[i].x + (depths[i] === 0 ? 0 : (rtl ? -1 : 1) * (depths[i] - 1) * 16),
-        y: stackOffsets.current[i].y + depths[i] * 13,
-        scale: [1, 0.965, 0.93, 0.895][depths[i]],
-        rotateY: depths[i] === 0 ? 0 : (depths[i] % 2 ? -4 : 4),
-        zIndex: cards.length - depths[i],
-        transformOrigin: 'center center',
-      }));
+      gsap.set(slots, { x: (i: number) => offsets[i].x, y: (i: number) => offsets[i].y });
     };
     layout();
 
@@ -533,37 +527,42 @@ function HeroCardCarousel({ to }: { to: (path: string) => string }) {
       pauseRef.current.visible = visible;
       root.classList.toggle('is-visible', visible);
     }, { threshold: [0, 0.08, 0.2] });
-    cards.forEach(card => observer.observe(card));
+    slots.forEach(slot => observer.observe(slot));
+    root.style.setProperty('--morph-progress', '0');
+    const syncScrollState = (progress: number) => {
+      const clamped = Math.max(0, Math.min(1, progress));
+      const state = clamped <= 0.001 ? 'CAROUSEL' : clamped >= 0.999 ? 'EXPANDED' : 'MORPHING';
+      layoutStateRef.current = state;
+      pauseRef.current.scroll = state !== 'CAROUSEL';
+      root.classList.toggle('is-morphing', state === 'MORPHING');
+      root.classList.toggle('is-expanded', state === 'EXPANDED');
+      root.classList.toggle('is-transforming', state !== 'CAROUSEL');
+    };
     const timeline = gsap.timeline({ scrollTrigger: {
       trigger: root,
       start: 'top bottom',
       end: 'top 8%',
-      scrub: 0.9,
+      scrub: true,
       invalidateOnRefresh: true,
-      onUpdate: self => {
-        pauseRef.current.scroll = self.progress > 0.015 && self.progress < 0.985;
-        root.classList.toggle('is-transforming', pauseRef.current.scroll);
-      },
-      onLeaveBack: () => { pauseRef.current.scroll = false; root.classList.remove('is-transforming'); },
-      onLeave: () => { pauseRef.current.scroll = false; root.classList.remove('is-transforming'); },
+      onUpdate: self => syncScrollState(self.progress),
+      onRefresh: self => syncScrollState(self.progress),
+      onLeaveBack: () => syncScrollState(0),
+      onLeave: () => syncScrollState(1),
     }});
-    timeline.to(cards, { x: 0, y: 0, scale: 1, rotateY: 0, duration: 1, ease: 'none', stagger: 0 });
+    timeline.to(slots, { x: 0, y: 0, duration: 1, ease: 'none', stagger: 0 }, 0)
+      .fromTo(root, { '--morph-progress': 0 }, { '--morph-progress': 1, duration: 1, ease: 'none' }, 0);
     let resizeFrame = 0;
     const resize = () => {
       cancelAnimationFrame(resizeFrame);
-      resizeFrame = requestAnimationFrame(() => { layout(); ScrollTrigger.refresh(); });
+      resizeFrame = requestAnimationFrame(() => { layout(); timeline.invalidate(); ScrollTrigger.refresh(); });
     };
     window.addEventListener('resize', resize);
-    return () => { observer.disconnect(); window.removeEventListener('resize', resize); cancelAnimationFrame(resizeFrame); timeline.scrollTrigger?.kill(); timeline.kill(); root.classList.remove('is-transforming', 'is-visible'); };
+    let cancelled = false;
+    void document.fonts?.ready.then(() => { if (!cancelled) resize(); });
+    return () => { cancelled = true; observer.disconnect(); window.removeEventListener('resize', resize); cancelAnimationFrame(resizeFrame); timeline.scrollTrigger?.kill(); timeline.kill(); root.style.removeProperty('--morph-progress'); root.classList.remove('is-transforming', 'is-morphing', 'is-expanded', 'is-visible'); };
     });
     return () => media.revert();
-  }, [active, viewportWidth]);
-
-  useEffect(() => {
-    const resize = () => setViewportWidth(window.innerWidth);
-    window.addEventListener('resize', resize, { passive: true });
-    return () => window.removeEventListener('resize', resize);
-  }, []);
+  }, [locale]);
 
   useEffect(() => {
     if (reduce) return;
@@ -589,11 +588,15 @@ function HeroCardCarousel({ to }: { to: (path: string) => string }) {
   };
   const cardClass = (index: number, style = '') => `premium-card ${style} ${index === active && !reduce ? 'is-active' : ''}`.trim();
   const setCard = (index: number) => (node: HTMLElement | null) => { cardsRef.current[index] = node; };
+  const setSlot = (index: number) => (node: HTMLDivElement | null) => { slotsRef.current[index] = node; };
+  const stackStyle = (index: number) => ({ '--stack-depth': (index - active + 4) % 4 } as React.CSSProperties);
+  const slotStyle = (index: number) => ({ zIndex: 4 - ((index - active + 4) % 4) } as React.CSSProperties);
 
   return <section ref={rootRef} className={`carousel-expanded premium-card-stage ${paused ? 'is-paused' : ''}`} aria-label={t('carousel.stageLabel')} onPointerDown={handlePointerDown} onPointerUp={handlePointerUp} onPointerCancel={() => { pointerStart.current = null; }} onMouseEnter={() => { pauseRef.current.hover = true; }} onMouseLeave={() => { pauseRef.current.hover = false; }} onFocusCapture={() => { pauseRef.current.focus = true; }} onBlurCapture={event => { if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) pauseRef.current.focus = false; }}>
     <p className="carousel-stage-label">{t('carousel.stageEyebrow')}</p>
     <div className="carousel-expanded-grid premium-card-grid">
-      <article ref={setCard(0)} className={cardClass(0, 'discover-card')}>
+      <div ref={setSlot(0)} className="premium-card-slot" style={slotStyle(0)}>
+      <article ref={setCard(0)} style={stackStyle(0)} className={cardClass(0, 'discover-card')}>
         <div className="premium-card-head"><span className="premium-kicker">01 / {t('carousel.discover')}</span><ArrowUpRight aria-hidden="true" /></div>
         <h2>{t('carousel.discoverTitle')}</h2><p className="premium-card-copy">{t('carousel.discoverCopy')}</p>
         <div className="discover-browser" aria-label={t('carousel.challengePreview')}>
@@ -607,8 +610,10 @@ function HeroCardCarousel({ to }: { to: (path: string) => string }) {
         <div className="discover-metrics"><span><strong>{number(ICESCO_2026_CHALLENGES.length)}</strong>{t('carousel.challengeCount')}</span><span><strong>{number(SDGS.length)}</strong>{t('carousel.goalCount')}</span></div>
         <Link className="premium-card-link" to={to('challenges')}>{t('carousel.exploreChallenges')} <ArrowUpRight /></Link>
       </article>
+      </div>
 
-      <article ref={setCard(1)} className={cardClass(1, 'innovate-card')}>
+      <div ref={setSlot(1)} className="premium-card-slot" style={slotStyle(1)}>
+      <article ref={setCard(1)} style={stackStyle(1)} className={cardClass(1, 'innovate-card')}>
         <div className="premium-card-head"><span className="premium-kicker">02 / {t('carousel.innovate')}</span><ArrowUpRight aria-hidden="true" /></div>
         <h2>{t('carousel.innovateTitle')}</h2><p className="premium-card-copy">{t('carousel.innovateCopy')}</p>
         <p className="workflow-preview-label">{t('carousel.workflowIllustration')}</p>
@@ -618,8 +623,10 @@ function HeroCardCarousel({ to }: { to: (path: string) => string }) {
         <p className="workflow-disclaimer">{t('carousel.workflowDisclaimer')}</p>
         <Link className="premium-card-link" to={to('join')}>{t('carousel.discoverJourney')} <ArrowUpRight /></Link>
       </article>
+      </div>
 
-      <article ref={setCard(2)} className={cardClass(2, 'anticipate-card')}>
+      <div ref={setSlot(2)} className="premium-card-slot" style={slotStyle(2)}>
+      <article ref={setCard(2)} style={stackStyle(2)} className={cardClass(2, 'anticipate-card')}>
         <div className="premium-card-head"><span className="premium-kicker">03 / {t('carousel.anticipate')}</span><ArrowUpRight aria-hidden="true" /></div>
         <h2>{t('carousel.anticipateTitle')}</h2><p className="premium-card-copy">{t('carousel.anticipateCopy')}</p>
         <div className="intelligence-instrument">
@@ -632,8 +639,10 @@ function HeroCardCarousel({ to }: { to: (path: string) => string }) {
         <p className="signal-disclaimer">{t('carousel.signalDisclaimer')}</p>
         <Link className="premium-card-link" to={to('intelligence')}>{t('carousel.exploreIntelligence')} <ArrowUpRight /></Link>
       </article>
+      </div>
 
-      <article ref={setCard(3)} className={cardClass(3, 'connect-card')}>
+      <div ref={setSlot(3)} className="premium-card-slot" style={slotStyle(3)}>
+      <article ref={setCard(3)} style={stackStyle(3)} className={cardClass(3, 'connect-card')}>
         <div className="premium-card-head"><span className="premium-kicker">04 / {t('carousel.connect')}</span><ArrowUpRight aria-hidden="true" /></div>
         <h2>{t('carousel.connectTitle')}</h2>
         <div className="ecosystem-panels">
@@ -642,6 +651,7 @@ function HeroCardCarousel({ to }: { to: (path: string) => string }) {
           <Link to={to('knowledge')} className="ecosystem-panel"><BookOpen aria-hidden="true"/><span><strong>{t('carousel.knowledge')}</strong><small>{t('carousel.knowledgeCopy')}</small></span><ArrowUpRight aria-hidden="true"/></Link>
         </div>
       </article>
+      </div>
     </div>
     <div className="carousel-controls" aria-label={t('carousel.controls')}>
       <button type="button" aria-label={t('carousel.previous')} onClick={() => setActive(i => (i + 3) % 4)}>{document.documentElement.dir === 'rtl' ? '›' : '‹'}</button>

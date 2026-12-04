@@ -279,3 +279,31 @@
 .v3-header-icon{width:44px;height:44px}
 @media(max-width:1023px){.v3-header{height:76px;grid-template-columns:minmax(0,1fr) auto}.v3-desktop-nav{display:none}.v3-header-actions{gap:8px}}
 @media(max-width:480px){.v3-header{padding-inline:16px}.v3-header-actions{gap:6px}.v3-menu-button{width:44px;padding-inline:0}.v3-pill.join{min-width:44px;padding-inline:12px}}
+
+/* Carousel owns stack depth; ScrollTrigger owns slot position and morph progress. */
+@property --morph-progress{syntax:"<number>";inherits:true;initial-value:0}
+.home .premium-card-slot{position:relative;min-width:0;min-height:0;transform-origin:center center;transform-style:preserve-3d;will-change:transform}
+.home .premium-card{transform-origin:center center;transform:translate3d(calc(var(--stack-depth,0)*(1 - var(--morph-progress,0))*16px),calc(var(--stack-depth,0)*(1 - var(--morph-progress,0))*12px),0) scale(calc(1 - var(--stack-depth,0)*(1 - var(--morph-progress,0))*.035)) rotateY(calc(var(--stack-depth,0)*(1 - var(--morph-progress,0))*3deg))}
+.home .premium-card-grid{transform-style:preserve-3d}
+.home .premium-card-stage.is-motion-static .premium-card{transform:none!important}
+.home .premium-card-stage.is-expanded .carousel-controls{visibility:hidden;pointer-events:none;opacity:0}
+.home .premium-card-stage.is-expanded .premium-card-slot{will-change:auto}
+@media(prefers-reduced-motion:reduce){.home .premium-card-slot{transform:none!important;will-change:auto}.home .premium-card{transform:none!important}}
+
+
+/* V9 visual polish: preserve the recovered controllers; refine only composition and card treatment. */
+@media(min-width:1280px){.home .hero-grid{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)!important}}
+.home .premium-card-stage{--carousel-scale:1.28}
+.home .premium-card{transform:translate3d(calc(var(--stack-depth,0)*(1 - var(--morph-progress,0))*8px),calc(var(--stack-depth,0)*(1 - var(--morph-progress,0))*6px),0) scale(calc(1 + (var(--carousel-scale,1) - 1)*(1 - var(--morph-progress,0)) - var(--stack-depth,0)*(1 - var(--morph-progress,0))*.012)) rotateY(calc(var(--stack-depth,0)*(1 - var(--morph-progress,0))*1.2deg))}
+.home .premium-card.is-active{box-shadow:0 24px 64px rgba(5,14,30,.24),0 0 0 1px rgba(255,255,255,.28)}
+.home .hero-trust{background:#E8F1ED;color:#344B55}
+.home .hero-trust strong{color:#163C8B}
+@media(max-width:1279px){.home .premium-card-stage{--carousel-scale:1.04}}
+@media(min-width:768px) and (max-width:860px){.home .premium-card-stage{--carousel-scale:.9}.home .hero-content{max-width:410px!important}.home .hero-title{max-width:13ch;font-size:clamp(46px,6.4vw,50px)!important}.home .hero-description{max-width:38ch}}
+@media(max-width:767px){.home .hero{min-height:0!important}}
+
+@media(min-width:1280px){.home .hero-title{font-size:clamp(58px,5.6vw,90px)!important}}
+.home .premium-card-slot:has(> .premium-card.is-active){z-index:10!important}
+
+/* V9: keep each transformed card's shallow 3D perspective local to its slot so sibling z-order remains authoritative. */
+.home .premium-card-grid,.home .premium-card-slot{transform-style:flat!important}
