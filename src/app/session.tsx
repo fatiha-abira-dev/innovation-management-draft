@@ -1,12 +1,11 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { View } from '@/domain/types';
-import { PERSONA } from '@/domain/permissions';
 
 const KEY = 'innovation-prototype-view';
 function initial(): View {
   try {
     const saved = localStorage.getItem(KEY);
-    return saved && saved in PERSONA ? (saved as View) : 'visitor';
+    return saved ? (saved as View) : 'visitor';
   } catch { return 'visitor'; }
 }
 const Context = createContext<{ view: View; setView: (v: View) => void }>({ view: 'visitor', setView: () => {} });

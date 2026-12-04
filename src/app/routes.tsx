@@ -32,6 +32,8 @@ import { UsersScreen } from '@/screens/admin/UsersScreen';
 import { AuditScreen } from '@/screens/admin/AuditScreen';
 import { ResiliencePage } from '@/screens/public/ResiliencePage';
 import { usePath } from '@/hooks/usePath';
+import { InnovatorQualificationPage, InnovatorStatusPage } from '@/screens/public/InnovatorQualification';
+import { InnovatorRequestsScreen } from '@/screens/programme/InnovatorRequestsScreen';
 
 function LegacyCallsRedirect() {
   const { search, pathname } = useLocation();
@@ -49,6 +51,8 @@ export const routes = (
       <Route path="calls/:id" element={<LegacyCallsRedirect />} />
       <Route path="challenges" element={<CallsScreen />} />
       <Route path="challenges/:slug" element={<CallDetailScreen />} />
+      <Route path="become-an-innovator" element={<InnovatorQualificationPage />} />
+      <Route path="innovator-status" element={<InnovatorStatusPage />} />
       <Route path="knowledge" element={<KnowledgeScreen />} />
       <Route path="help" element={<HelpPage />} />
       <Route path="about" element={<AboutPage />} />
@@ -110,6 +114,7 @@ export const routes = (
         <Route path="programme/submissions/:id" element={<PanelScreen />} />
         <Route path="programme/submissions/:id/decision" element={<DecisionScreen />} />
         <Route path="programme/signals" element={<SignalsScreen />} />
+        <Route path="programme/innovator-requests" element={<InnovatorRequestsScreen />} />
         <Route path="programme/directory" element={<DirectoryScreen />} />
       </Route>
       <Route element={<RequireView allow={['applicant', 'programme', 'leadership']} />}>

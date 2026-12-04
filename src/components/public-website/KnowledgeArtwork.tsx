@@ -155,11 +155,11 @@ export function KnowledgeArtwork() {
       particleMaterial.opacity = 1;
     }
 
-    const clock = new THREE.Clock();
+    const startedAt = performance.now();
     const animate = () => {
       frame = requestAnimationFrame(animate);
       if (!visible || document.hidden) return;
-      const elapsed = clock.getElapsedTime();
+      const elapsed = (performance.now() - startedAt) * 0.001;
       particleMaterial.uniforms.uTime.value = elapsed;
 
       books.forEach((group, i) => {

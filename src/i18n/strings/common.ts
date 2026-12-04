@@ -18,6 +18,7 @@ export const common = {
   'nav.publications': ['Publications', 'Publications', 'النشر'], 'nav.reviews': ['My reviews', 'Mes évaluations', 'تقييماتي'],
   'nav.programme': ['Programme', 'Programme', 'البرنامج'], 'nav.signals': ['Signals', 'Signaux', 'الإشارات'], 'nav.directory': ['Directory', 'Annuaire', 'الدليل'],
   'nav.leadership': ['Portfolio', 'Portefeuille', 'المحفظة'], 'nav.users': ['Users and roles', 'Utilisateurs et rôles', 'المستخدمون والأدوار'], 'nav.audit': ['Audit log', "Journal d'audit", 'سجل التدقيق'],
+  'nav.innovatorRequests': ['Innovator requests', 'Demandes d’innovateurs', 'طلبات المبتكرين'],
   'c.open': ['Open', 'Ouvrir', 'فتح'], 'c.save': ['Save', 'Enregistrer', 'حفظ'], 'c.saved': ['Saved', 'Enregistré', 'تم الحفظ'], 'c.done': ['Done', "C'est fait", 'تم'],
   'c.next': ['Next', 'Suivant', 'التالي'], 'c.back': ['Back', 'Retour', 'رجوع'], 'c.all': ['All', 'Tous', 'الكل'], 'c.search': ['Search', 'Rechercher', 'بحث'],
   'c.reason': ['Reason', 'Motif', 'السبب'], 'c.deadline': ['Deadline', 'Date limite', 'الموعد النهائي'], 'c.status': ['Status', 'Statut', 'الحالة'],

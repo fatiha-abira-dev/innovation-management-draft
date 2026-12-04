@@ -18,6 +18,7 @@ import { usePath } from '@/hooks/usePath';
 import { useI18n } from '@/i18n';
 import { ICESCO_2026_CHALLENGES, icescoChallengeId } from '@/data/icesco-2026';
 import { SDGS } from '@/data/resilience';
+import { canSubmitIdea, getInnovatorRequest } from '@/data/innovator';
 
 export function ApplicationFormScreen() {
   const { callId, slug } = useParams();
@@ -39,6 +40,7 @@ export function ApplicationFormScreen() {
   });
   const [dirty, setDirty] = useState(false);
   useEffect(() => { const before=(event:BeforeUnloadEvent)=>{ if(dirty){event.preventDefault(); event.returnValue='';} }; window.addEventListener('beforeunload',before); return ()=>window.removeEventListener('beforeunload',before); },[dirty]);
+  if (!canSubmitIdea(getInnovatorRequest())) return <NotAvailable />;
   if (!call || (draftId && (!draft || !ownsSubmission('applicant', draft) || draft.status !== 'draft' || draft.call_id !== challengeId))) return <NotAvailable />;
   if (call.status !== 'open') return <div className="idea-submit-v3"><p className="idea-submit-closed">Applications are closed for this opportunity.</p></div>;
   const fields = call.version.form_definition;

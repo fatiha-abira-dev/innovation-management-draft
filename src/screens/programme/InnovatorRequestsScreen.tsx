@@ -1,0 +1,22 @@
+import { useMemo, useState } from 'react';
+import { ArrowUpRight, Check, RotateCcw, X } from 'lucide-react';
+import { getInnovatorRequest, saveInnovatorRequest, type InnovatorRequest, type InnovatorStatus } from '@/data/innovator';
+import { MEMBER_STATES } from '@/data/resilience';
+import { mutate } from '@/data/store';
+import { PERSONA } from '@/domain/permissions';
+
+export function InnovatorRequestsScreen() {
+  const [request, setRequest] = useState<InnovatorRequest | null>(getInnovatorRequest());
+  const [filter, setFilter] = useState<'all' | InnovatorStatus>('all');
+  const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState<'approve' | 'revision' | 'reject' | null>(null);
+  const [note, setNote] = useState('');
+  const visible = useMemo(() => request && (filter === 'all' || request.status === filter) && `${request.fullName} ${request.email} ${request.organizationName}`.toLowerCase().includes(query.toLowerCase()) ? [request] : [], [request, filter, query]);
+  const decide = (status: InnovatorStatus) => {
+    if (!request) return;
+    const next = { ...request, status, reviewNote: note || (status === 'approved' ? 'Professional profile approved in the demonstration.' : status === 'rejected' ? 'Request rejected in the demonstration.' : 'Please update the requested professional information.') };
+    saveInnovatorRequest(next); mutate(db => { db.notifications.unshift({ id: `n-qualification-${Date.now()}`, user_id: PERSONA.applicant!, template: status === 'approved' ? 'approved' : status === 'revision_requested' ? 'revision' : 'closed', submission_id: next.id, created_at: new Date().toISOString(), read: false }); });
+    setRequest(next); setSelected(null); setNote('');
+  };
+  return <main className="innovator-review"><header><p className="section-eyebrow">INNOVATION MANAGER · DEMONSTRATION</p><h1>Innovator requests</h1></header><div className="innovator-review-tools"><input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search name, email or organization"/><select value={filter} onChange={e => setFilter(e.target.value as typeof filter)}><option value="all">All requests</option><option value="pending">Pending</option><option value="revision_requested">Revision requested</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>{visible.length ? visible.map(item => <section className="innovator-review-detail" key={item.id}><aside><p className="section-eyebrow">{item.status.replace('_', ' ')}</p><h2>{item.fullName}</h2><dl><div><dt>Email</dt><dd>{item.email}</dd></div><div><dt>Country</dt><dd>{MEMBER_STATES.find(c => c.iso3 === item.country)?.name ?? item.country}</dd></div><div><dt>Organization</dt><dd>{item.organizationName}</dd></div><div><dt>Type</dt><dd>{item.organizationType}</dd></div><div><dt>Position</dt><dd>{item.position}</dd></div><div><dt>Expertise</dt><dd>{item.expertise || 'Not provided'}</dd></div><div><dt>Motivation</dt><dd>{item.motivation || 'Not provided'}</dd></div></dl></aside><div className="innovator-review-actions">{item.status !== 'approved' && item.status !== 'rejected' && <><button className="v3-pill primary" type="button" onClick={() => setSelected('approve')}><Check/> Approve</button><button className="v3-pill secondary dark" type="button" onClick={() => setSelected('revision')}><RotateCcw/> Request revision</button><button className="v3-pill secondary dark" type="button" onClick={() => setSelected('reject')}><X/> Reject</button></>}<p>Demonstration decision. No approval is sent to a server or by email.</p></div></section>) : <div className="innovator-review-empty"><h2>No Innovator requests match this view.</h2></div>}{selected && <div className="innovator-review-confirm" role="dialog" aria-modal="true"><h2>{selected === 'approve' ? 'Approve this request?' : selected === 'revision' ? 'Request revision?' : 'Reject this request?'}</h2><label>Applicant-visible instruction<textarea value={note} onChange={e => setNote(e.target.value)} rows={4} /></label><div><button className="v3-pill secondary dark" type="button" onClick={() => setSelected(null)}>Cancel</button><button className="v3-pill primary" type="button" onClick={() => decide(selected === 'approve' ? 'approved' : selected === 'revision' ? 'revision_requested' : 'rejected')}><ArrowUpRight/> Confirm decision</button></div></div>}</main>;
+}

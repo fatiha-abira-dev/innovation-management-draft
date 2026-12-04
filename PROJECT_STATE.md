@@ -206,3 +206,56 @@
 - Browser QA previously verified all 87 imported rows as open, Apply-to-login-return-to-selected-form, draft save/resume, a fictional local submission and receipt, visibility in My Applications, and Active/Closed/Drafts/Action required filters. The persistent browser confirmed the receipt's demo disclosure. Responsive Chromium captures are under `/home/ubuntu/screenshots/icesco-v3/`: challenges at 360, 390, 768, 1024, 1440 and 1920 widths; applicant list at English 360/390 and Arabic 390; challenge detail at 390.
 - After removing the temporary Vite preview-host allowlist, the external preview proxy was blocked as expected; no temporary host exception remains. The deadline-cleanup code was validated with typecheck/build/diff checks, but the proxy browser could not be reloaded afterward. No backend/API/database files were changed, and current work remains uncommitted and unpushed.
 - Final `npm run typecheck`, `npm run build`, and `git diff --check` passed. The build retains the repository's existing large-chunk advisory.
+
+## Knowledge Hub V3 Upgrade (2026-12-03)
+- Replaced the existing `KnowledgeScreen` with a cinematic V3 Knowledge Hub while preserving `db.content_items`, route/detail links, search, type filtering and source sorting.
+- Reused `KnowledgeArtwork` Three.js/GSAP motion, local WebP photography, PublicLayout, shared header/footer and locale route helpers.
+- Added responsive featured/editorial resource layouts, desktop and mobile filter controls, dynamic result counts and EN/FR/AR labels.
+- Added Knowledge Hub to the expanded menu and footer; active/locale routes preserve existing navigation behavior.
+- Browser validation passed for `/en/knowledge`, 390px mobile overflow, local image loading and dynamic case-type filtering.
+- `npm run build` passes; no backend, API or database files were modified.
+
+## Innovator Qualification Gate (2026-12-03)
+- Added one-time local Innovator qualification state with draft, pending, revision, approved and rejected states.
+- Added `/become-an-innovator` and `/innovator-status` public routes using the existing public shell and V3 styling.
+- Challenge detail CTAs now preserve challenge context and route unapproved users into qualification or approved users into existing idea submission.
+- Existing idea submission form is guarded by approved Innovator state; direct navigation cannot bypass qualification.
+- Added Innovator Requests to the existing Innovation Manager programme workspace with search, status filtering, approval, revision and rejection demonstrations.
+- Qualification decisions are written to local persistence and the existing notification store; no backend or fabricated authorization security is claimed.
+- Browser rendering and build validation completed. Existing 87 challenge records and idea lifecycle services remain reused.
+
+## Premium Full-Screen Navigation Menu (2026-12-03)
+- Replaced the expanded menu with a full-viewport midnight editorial overlay.
+- Implemented 45/33/22 desktop columns, two-column tablet layout and stacked mobile navigation.
+- Preserved locale routes, search, news, account, sign-in, knowledge, challenges, resilience, ecosystem and program destinations.
+- Added staggered GSAP opening, closing clip-path reveal, Escape close, body scroll lock and trigger focus restoration.
+- Added refined primary/secondary hover states, Knowledge Hub serif accent, RTL directional behavior and reduced-motion support.
+- Browser validated desktop and mobile viewport widths plus Arabic RTL; no menu horizontal overflow detected.
+
+## ICESCO V4 Homepage (2026-12-03)
+- Applied V4 dark/ivory/cobalt section rhythm and editorial typography.
+- Replaced the hero wireframe with a solid PBR titanium sculpture and mint core.
+- Preserved challenge, radar, map, programs, knowledge and qualification functionality.
+- Corrected homepage metrics to 53 Member States, 87 development challenges and 17 SDGs.
+- Desktop, mobile and Arabic RTL browser checks passed with no horizontal overflow.
+
+## ICESCO V4 Visual Continuation (2026-12-04)
+- Solid PBR hero sculpture uses thick titanium/cobalt/mint toroidal meshes and a luminous core.
+- Existing homepage challenge, radar, ecosystem, program, knowledge and join sections remain functional.
+- Added dimensional radar glass treatment and layered architectural gateway styling.
+- Canonical metrics verify as 53 Member States, 87 development challenges and 17 SDGs.
+- Production build and desktop/mobile/RTL browser checks pass without horizontal overflow.
+
+## Cinematic Hero Video Continuation (2026-12-04)
+- Existing HeroVisual implementation checks `/media/innovation-core.webm`, `/media/innovation-core.mp4` and `/media/innovation-core-poster.webp`.
+- No licensed local hero video or poster currently exists in `public/media`; no remote preview or watermarked source was added.
+- The approved solid PBR sculpture remains visible as the graceful static/WebGL fallback.
+- Hero supports native video playback behavior, pause control when media is available, IntersectionObserver visibility, tab-hidden pause, reduced-motion handling and pointer parallax.
+- Desktop, mobile and Arabic RTL checks pass with no horizontal overflow and no blank hero fallback canvas.
+
+## ICESCO V5 Enterprise Ribbon Hero (2026-12-04)
+- Replaced the legacy hero artwork with a GPU-driven layered ribbon shader representing converging innovation ideas.
+- Added a 42/58 editorial composition, one qualification-aware Join our community CTA and canonical trust strip.
+- Added two illustrated platform previews: development challenges and innovation journey.
+- Reused Three.js, GSAP/ScrollTrigger and Lenis with reduced-motion, offscreen and visibility handling.
+- Desktop and mobile browser checks show no horizontal overflow; the local Pexels MP4 remains an available optional hero asset.

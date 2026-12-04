@@ -10,7 +10,7 @@ const LINKS: Record<View, [string, Key, LucideIcon, boolean?][]> = {
   visitor: [], applicant: [['app', 'nav.app', FileText]],
   secretariat: [['secretariat', 'nav.queue', Inbox, true], ['secretariat/publications', 'nav.publications', Send]],
   reviewer: [['reviews', 'nav.reviews', ClipboardCheck]],
-  programme: [['programme', 'nav.programme', LayoutDashboard, true], ['programme/signals', 'nav.signals', Radar], ['programme/directory', 'nav.directory', BookUser]],
+  programme: [['programme', 'nav.programme', LayoutDashboard, true], ['programme/innovator-requests', 'nav.innovatorRequests', ClipboardCheck], ['programme/signals', 'nav.signals', Radar], ['programme/directory', 'nav.directory', BookUser]],
   leadership: [['leadership', 'nav.leadership', ChartNoAxesColumn]], admin: [['admin/users', 'nav.users', Users], ['admin/audit', 'nav.audit', ScrollText]],
 };
 export function WorkspaceNav() {

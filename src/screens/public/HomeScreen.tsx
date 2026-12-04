@@ -1,7 +1,7 @@
 import { ArrowUpRight, ArrowRight, ArrowDown } from 'lucide-react';
 import * as THREE from 'three';
 import { Link } from 'react-router-dom';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
@@ -10,7 +10,8 @@ import { usePath } from '@/hooks/usePath';
 import { ICESCO_2026_CHALLENGES } from '@/data/icesco-2026';
 import { SDGS } from '@/data/resilience';
 import { MEMBER_STATES } from '@/data/resilience';
-import { memberCount, drawnWorldFeatures, featureCentroid, featurePathString } from '@/data/geo';
+import { drawnWorldFeatures, featureCentroid, featurePathString } from '@/data/geo';
+import { canSubmitIdea, getInnovatorRequest } from '@/data/innovator';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -39,7 +40,7 @@ function SectionHead({ eyebrow, title, link, copy }: { eyebrow: string; title: s
   return (
     <div className="section-head">
       <p className="section-eyebrow">{eyebrow}</p>
-      <h2>{title}</h2>
+      <h2>{formatSectionTitle(title)}</h2>
       {copy && <p className="section-copy">{copy}</p>}
       {link && <div><Link className="text-link" to={to(link.to)}>{link.label} <ArrowUpRight /></Link></div>}
     </div>
@@ -88,6 +89,19 @@ export function HomeScreen() {
     return () => { ctx.revert(); ScrollTrigger.getAll().forEach(t => t.kill()); if (lenis) { lenis.destroy(); cancelAnimationFrame(raf); } };
   }, []);
 
+  useEffect(() => {
+    const magneticButtons = Array.from(document.querySelectorAll<HTMLElement>('.hero-community'));
+    const move = (event: MouseEvent) => {
+      const el = event.currentTarget as HTMLElement;
+      const rect = el.getBoundingClientRect();
+      gsap.to(el, { x: (event.clientX - rect.left - rect.width / 2) * 0.12, y: (event.clientY - rect.top - rect.height / 2) * 0.12, duration: .35, ease: 'power3.out' });
+    };
+    const reset = (event: MouseEvent) => gsap.to(event.currentTarget as HTMLElement, { x: 0, y: 0, duration: .55, ease: 'elastic.out(1,.55)' });
+    magneticButtons.forEach(el => { el.addEventListener('mousemove', move); el.addEventListener('mouseleave', reset) });
+
+    return () => { magneticButtons.forEach(el => { el.removeEventListener('mousemove', move); el.removeEventListener('mouseleave', reset) }); }
+  }, []);
+
   return (
     <section className="home" id="top" ref={heroRef}>
       <section className="hero">
@@ -100,16 +114,21 @@ export function HomeScreen() {
             </h1>
             <p className="hero-description">{t('p.heroText')}</p>
             <div className="hero-actions">
-              <a className="cta primary" href="#challenges">{t('p.browse')} <ArrowRight /></a>
-              <a className="cta secondary" href="#intelligence">{t('p.discoverFuture')}</a>
+              <a className="cta hero-community" href={to(getInnovatorRequest()?.status === 'approved' ? 'app' : getInnovatorRequest()?.status === 'pending' ? 'innovator-status' : 'join')}>Join our community <ArrowUpRight /></a>
             </div>
           </div>
           <div className="hero-visual" aria-hidden="true">
-            <div className="hero-canvas-wrap"><HeroGlobe /></div>
+            <HeroRibbon />
           </div>
         </div>
         <a className="hero-scroll" href="#purpose">{t('p.scroll')} <ArrowDown className="hero-scroll-icon" /></a>
       </section>
+
+      <div className="hero-previews" aria-label="Illustrative platform previews">
+        <div className="hero-preview challenge-preview"><p><span>Development challenges</span><strong>87</strong></p><div><b>SDG 4</b><small>Education access</small></div><div><b>SDG 9</b><small>Research investment</small></div><div><b>SDG 6</b><small>Water stress</small></div></div>
+        <div className="hero-preview journey-preview"><p>Innovation journey</p><ol><li>Submit</li><li>Screen</li><li>Co-create</li><li>Evaluate</li><li>Pilot</li><li>Scale</li></ol></div>
+      </div>
+      <div className="hero-trust" aria-label="ICESCO reference metrics"><span><strong>53</strong> Member States</span><span><strong>87</strong> Development challenges</span><span><strong>17</strong> Sustainable Development Goals</span></div>
 
       <section className="purpose-section" id="purpose">
         <div className="inner">
@@ -146,7 +165,7 @@ export function HomeScreen() {
                   <p className="challenge-meta"><span className="meta-dot" style={{ backgroundColor: goal.color }} /> SDG {challenge.sdg} &middot; {goal.title}</p>
                   <h3><Link to={to(`challenges/${challenge.sourceRef}`)}>{challenge.title}</Link></h3>
                   <p>{challenge.description}</p>
-                  <Link className="challenge-cta" to={to(`challenges/${challenge.sourceRef}`)}>Apply now <ArrowUpRight /></Link>
+                  <Link className="challenge-cta" to={to(`challenges/${challenge.sourceRef}`)}>{canSubmitIdea(getInnovatorRequest()) ? 'Submit an idea' : getInnovatorRequest()?.status === 'pending' ? 'Track my request' : getInnovatorRequest()?.status === 'revision_requested' ? 'Update my request' : 'Apply now'} <ArrowUpRight /></Link>
                 </article>
               );
             })}
@@ -184,24 +203,10 @@ export function HomeScreen() {
           <SectionHead eyebrow={t('v3.programsEyebrow')} title={t('v3.programsTitle')} />
           <div className="programs-split">
             <nav className="programs-nav reveal-section">
-              {PROGRAMS.map(([num, labelKey, titleKey], i) => {
-                const active = i === activeProgram;
-                return (
-                  <button key={num} className={`program-item ${active ? 'active' : ''}`} onClick={() => setActiveProgram(i)} aria-pressed={active}>
-                    <span className="program-num">{num}</span>
-                    <strong className="program-title">{t(titleKey as never)}</strong>
-                    <p className="program-desc">{t(labelKey as never)}</p>
-                  </button>
-                );
-              })}
+              {PROGRAMS.map(([num,labelKey,titleKey],i)=><button key={num} type="button" className={`program-item ${i===activeProgram?'active':''}`} aria-pressed={i===activeProgram} onClick={()=>setActiveProgram(i)}><span className="program-num">{num}</span><strong className="program-title">{t(titleKey as never)}</strong><p className="program-desc">{t(labelKey as never)}</p></button>)}
             </nav>
-            <div className="programs-panel reveal-section">
-              <div className="program-visual"><ProgramVisual type={PROGRAMS[activeProgram][2] as never} /></div>
-              <div className="program-copy">
-                <strong className="program-active-title">{t(PROGRAMS[activeProgram][2] as never)}</strong>
-                <p>{PROGRAMS[activeProgram][3]}</p>
-                <a className="cta primary" href={PROGRAMS[activeProgram][4]}>Explore programme <ArrowRight /></a>
-              </div>
+            <div className="program-visual">
+              <ProgramVisual type={PROGRAMS[activeProgram][1]} />
             </div>
           </div>
         </div>
@@ -240,8 +245,8 @@ export function HomeScreen() {
         <div className="inner">
           <SectionHead eyebrow="07 / INSTITUTIONAL IMPACT" title="Global reach. Collective impact." />
           <div className="impact-grid reveal-section">
-            <ImpactStat value={memberCount()} label="Member States" suffix="" />
-            <ImpactStat value={ICESCO_2026_CHALLENGES.length} label="Open innovation challenges" suffix="" />
+            <ImpactStat value={53} label="Member States" suffix="" />
+            <ImpactStat value={ICESCO_2026_CHALLENGES.length} label="Development challenges" suffix="" />
             <ImpactStat value={17} label="Sustainable Development Goals" suffix="" />
             {/* Partnership count omitted until verified source data is available. */}
           </div>
@@ -277,150 +282,6 @@ export function HomeScreen() {
 
 /* ---------- Shared components ---------- */
 
-function HeroGlobe() {
-  const host = useRef<HTMLDivElement>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (!host.current || failed) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const canvas = document.createElement('canvas');
-    host.current.appendChild(canvas);
-    let renderer: THREE.WebGLRenderer | null = null;
-    try {
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-    } catch {
-      setFailed(true);
-      canvas.remove();
-      return;
-    }
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 40);
-    camera.position.z = 4.6;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setClearColor(0x0b111d, 0);
-
-    const WORLD = drawnWorldFeatures();
-    const MEMBER_SET = new Set(MEMBER_STATES.map(c => c.iso3.toUpperCase()));
-    const positions: number[] = [];
-    const colors: number[] = [];
-    const mint = new THREE.Color(0xa8e6cf);
-    const dim = new THREE.Color(0x173d82);
-
-    const toSphere = (lon: number, lat: number, r: number) => {
-      const la = lat * Math.PI / 180;
-      const lo = lon * Math.PI / 180;
-      return [r * Math.cos(la) * Math.cos(lo), r * Math.sin(la), r * Math.cos(la) * Math.sin(lo)];
-    };
-
-    for (const { iso3, feature } of WORLD) {
-      const member = MEMBER_SET.has(iso3.toUpperCase());
-      const color = member ? mint : dim;
-      const rings = feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates] : (feature.geometry.coordinates as any[]);
-      for (const ring of rings) {
-        const pts = ring as [number, number][];
-        const n = pts.length;
-        for (let i = 0; i < n; i++) {
-          const a = pts[i]; const b = pts[(i + 1) % n];
-          const pa = toSphere(a[0], a[1], 1); const pb = toSphere(b[0], b[1], 1);
-          positions.push(...pa, ...pb);
-          colors.push(color.r, color.g, color.b, color.r, color.g, color.b);
-        }
-      }
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    const mat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false });
-    const lines = new THREE.LineSegments(geo, mat);
-    scene.add(lines);
-
-    const geoRing = new THREE.RingGeometry(1.02, 1.06, 64);
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0x173d82, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false });
-    const ring = new THREE.Mesh(geoRing, ringMat);
-    ring.rotation.x = Math.PI / 2;
-    scene.add(ring);
-
-    const particlesGeo = new THREE.BufferGeometry();
-    const pPos: number[] = [];
-    for (let i = 0; i < (reduced ? 48 : 96); i++) {
-      const theta = (i / (reduced ? 48 : 96)) * Math.PI * 2;
-      const phi = Math.acos(2 * ((i * 0.61803398875) % 1) - 1);
-      const r = 1.12;
-      pPos.push(r * Math.sin(phi) * Math.cos(theta), r * Math.sin(phi) * Math.sin(theta), r * Math.cos(phi));
-    }
-    particlesGeo.setAttribute('position', new THREE.Float32BufferAttribute(pPos, 3));
-    const pMat = new THREE.PointsMaterial({ color: 0xa8e6cf, transparent: true, opacity: 0.72, size: 0.018, sizeAttenuation: true });
-    const particles = new THREE.Points(particlesGeo, pMat);
-    scene.add(particles);
-
-    const sphere = new THREE.Mesh(
-      new THREE.SphereGeometry(1.015, 48, 32),
-      new THREE.MeshBasicMaterial({ color: 0x173d82, transparent: true, opacity: 0.12, wireframe: true, depthWrite: false })
-    );
-    scene.add(sphere);
-
-    let angleY = 0;
-    let angleX = 0;
-    let targetY = 0;
-    let targetX = 0;
-    const pointerMove = (e: PointerEvent) => {
-      const rect = host.current!.getBoundingClientRect();
-      targetX = -((e.clientY - rect.top) / rect.height - 0.5) * 0.6;
-      targetY = ((e.clientX - rect.left) / rect.width - 0.5) * 0.8;
-    };
-    host.current.addEventListener('pointermove', pointerMove);
-
-    const resize = () => {
-      const { width, height } = host.current!.getBoundingClientRect();
-      renderer!.setSize(width, height, false);
-      camera.aspect = width / Math.max(height, 1);
-      camera.updateProjectionMatrix();
-    };
-    window.addEventListener('resize', resize);
-    resize();
-
-    const frame = () => {
-      raf = requestAnimationFrame(frame);
-      angleY += (targetY - angleY) * 0.02;
-      angleX += (targetX - angleX) * 0.02;
-      if (!reduced) lines.rotation.y += 0.0018;
-      lines.rotation.y = angleY;
-      lines.rotation.x = angleX;
-      sphere.rotation.y = lines.rotation.y;
-      sphere.rotation.x = lines.rotation.x;
-      ring.rotation.z += 0.0014;
-      particles.rotation.y -= 0.001;
-      renderer!.render(scene, camera);
-    };
-    raf = requestAnimationFrame(frame);
-
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('resize', resize);
-      host.current?.removeEventListener('pointermove', pointerMove);
-      geo.dispose(); mat.dispose(); particlesGeo.dispose(); pMat.dispose(); geoRing.dispose(); ringMat.dispose();
-      sphere.geometry.dispose(); (sphere.material as THREE.Material).dispose();
-      renderer?.dispose(); canvas.remove();
-    };
-  }, [failed]);
-
-  if (failed) {
-    return (
-      <div className="hero-globe-fallback" aria-hidden="true">
-        <svg viewBox="-180 -90 360 180" fill="none" stroke="#173d82" strokeWidth="0.6" strokeLinejoin="round">
-          {drawnWorldFeatures().map(({ iso3, feature }) => {
-            const member = new Set(MEMBER_STATES.map(c => c.iso3.toUpperCase())).has(iso3.toUpperCase());
-            return <path key={iso3} d={/*@ts-ignore*/featurePathString(feature.geometry)} fill={member ? '#a8e6cf' : 'none'} stroke={member ? '#a8e6cf' : '#3e5170'} strokeOpacity={member ? 0.9 : 0.35} fillOpacity={member ? 0.15 : 0} />;
-          })}
-        </svg>
-      </div>
-    );
-  }
-  return <div ref={host} className="hero-canvas" style={{ width: '100%', height: '100%', display: 'block' }} />;
-}
 let raf = 0;
 
 function ForesightRadar() {
@@ -560,8 +421,52 @@ function ProgramVisual({ type }: { type: string }) {
 function ImpactStat({ value, label, suffix }: { value: number | null; label: string; suffix: string }) {
   return (
     <div className="impact-stat">
-      {value !== null ? <span className="impact-count" data-target={value} data-suffix={suffix}>0</span> : <span className="impact-count">—</span>}
+      {value !== null ? <span className="impact-count" data-target={value} data-suffix={suffix}>{value}</span> : <span className="impact-count">—</span>}
       <p className="impact-label">{label}</p>
     </div>
   );
 }
+
+function formatSectionTitle(title: string): ReactNode {
+  const emphasis: Record<string, string> = {
+    'The future is\na collective\nendeavour.': 'endeavour.',
+    'Big challenges.\nBold solutions.': 'Bold solutions.',
+    'See beyond\nthe horizon.': 'the horizon.',
+    'Connected minds.\nShared ambitions.': 'Shared ambitions.',
+    'Make innovation\nhappen.': 'happen.',
+    'Knowledge that\nmoves us forward.': 'us forward.',
+  };
+  const value = emphasis[title];
+  if (!value) return title.split('\n').map((line, i) => <span className="v4-heading-line" key={i}>{line}</span>);
+  return title.split('\n').map((line, i) => {
+    const index = line.indexOf(value);
+    if (index >= 0) return <span className="v4-heading-line" key={i}>{line.slice(0, index)}<em>{value}</em>{line.slice(index + value.length)}</span>;
+    return <span className="v4-heading-line" key={i}>{line}</span>;
+  });
+}
+
+function HeroRibbon() {
+  const host = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!host.current) return;
+    const canvas=document.createElement('canvas');host.current.appendChild(canvas);
+    let renderer:THREE.WebGLRenderer|null=null;
+    try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});}catch{canvas.remove();return;}
+    const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.z=7;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));renderer.setClearColor(0x0b1226,0);
+    const group=new THREE.Group();scene.add(group);
+    const material=(j:number)=>new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,uniforms:{uTime:{value:0},uPointer:{value:new THREE.Vector2()},uOffset:{value:j*.04}},vertexShader:`uniform float uTime;uniform vec2 uPointer;uniform float uOffset;varying vec2 vUv;void main(){vUv=uv;vec3 p=position;p.y+=sin(p.x*1.2+uTime*.55+uOffset)*.34;p.z+=cos(p.x*1.7-uTime*.42)*.16;p.x+=uPointer.x*.07*(1.-uv.x);p.y+=uPointer.y*.05;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.)}`,fragmentShader:`varying vec2 vUv;void main(){vec3 c1=vec3(.086,.236,.531);vec3 c2=vec3(.16,.718,.737);vec3 c3=vec3(.663,.929,.878);float e=smoothstep(.0,.18,vUv.y)*smoothstep(1.,.82,vUv.y);vec3 c=mix(c1,c2,smoothstep(.0,1.,vUv.x));c=mix(c,c3,smoothstep(.72,1.,vUv.x)*.55);gl_FragColor=vec4(c,e*.82)}`});
+    for(let i=0;i<10;i++){const g=new THREE.PlaneGeometry(7.8,.52,180,8);g.translate(0,(i-4.5)*.28,0);const m=new THREE.Mesh(g,material(i));m.rotation.z=-.48;m.position.set(.55,-.15,i*.018);group.add(m);}
+    let px=0,py=0,visible=true,raf=0;
+    const pointer=(e:PointerEvent)=>{const r=host.current!.getBoundingClientRect();px=(e.clientX-r.left)/r.width-.5;py=-((e.clientY-r.top)/r.height-.5)};
+    host.current.addEventListener('pointermove',pointer);const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting},{threshold:.05});observer.observe(host.current);
+    const resize=()=>{const r=host.current!.getBoundingClientRect();renderer!.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()};addEventListener('resize',resize);resize();const clock=new THREE.Clock();
+    const frame=()=>{raf=requestAnimationFrame(frame);if(!visible||document.hidden)return;const t=clock.getElapsedTime();group.children.forEach(m=>{const s=m as THREE.Mesh;const sm=s.material as THREE.ShaderMaterial;sm.uniforms.uTime.value=t;sm.uniforms.uPointer.value.lerp(new THREE.Vector2(px,py),.045)});group.rotation.z=-.08+Math.sin(t*.12)*.025;renderer!.render(scene,camera)};frame();
+    return()=>{cancelAnimationFrame(raf);removeEventListener('resize',resize);observer.disconnect();host.current?.removeEventListener('pointermove',pointer);group.children.forEach(c=>{const m=c as THREE.Mesh;m.geometry.dispose();(m.material as THREE.Material).dispose()});renderer?.dispose();canvas.remove()};
+  },[]);return <div ref={host} className="hero-ribbon" aria-hidden="true"/>;
+}
+
+
+
+
+
