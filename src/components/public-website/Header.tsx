@@ -53,15 +53,24 @@ export function Header() {
       }
       window.setTimeout(() => panel.current?.querySelector<HTMLButtonElement>('.mega-close')?.focus(), 30);
     } else document.body.classList.remove('menu-open');
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') { close(); trigger.current?.focus(); } };
-    document.addEventListener('keydown', escape);
-    return () => document.removeEventListener('keydown', escape);
+    const keyboard = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); close(); return; }
+      if (event.key !== 'Tab' || !panel.current) return;
+      const items = Array.from(panel.current.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'))
+        .filter(item => item.getClientRects().length > 0);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', keyboard);
+    return () => document.removeEventListener('keydown', keyboard);
   }, [open]);
 
   return <>
     <header className={`v3-header ${scrolled ? 'is-scrolled' : ''}`}><a className="v3-brand" href={to()} aria-label="ICESCO Innovation Hub"><strong>ICESCO</strong><span>INNOVATION HUB</span></a>
       <nav className="v3-desktop-nav" aria-label={t('app.menu')}><a className={isActive('intelligence') ? 'is-active' : ''} aria-current={isActive('intelligence') ? 'page' : undefined} href={to('intelligence')}>{t('v3.headerIntelligence')}</a><a className={isActive('challenges') ? 'is-active' : ''} aria-current={isActive('challenges') ? 'page' : undefined} href={to('challenges')}>{t('v3.headerChallenges')}</a><a className={isActive('resilience') ? 'is-active' : ''} aria-current={isActive('resilience') ? 'page' : undefined} href={to('resilience')}>{t('v3.menuResilience')}</a><a className={isActive('ecosystem') ? 'is-active' : ''} aria-current={isActive('ecosystem') ? 'page' : undefined} href={to('ecosystem')}>{t('v3.headerEcosystem')}</a></nav>
-      <div className="v3-header-actions"><a className="v3-header-icon" href={to('search')} aria-label="Search"><Search /></a><a className="v3-news-link" href={to('news')}>News</a><button ref={trigger} className="v3-menu-button" type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-controls="mega-menu">{open ? <X /> : <Menu />}<span>{t('v3.menu')}</span></button>{view === 'visitor' ? <button className="v3-pill join" type="button" onClick={() => navigate(to('join'))}>{t('v3.join')} <ArrowUpRight /></button> : <button className="v3-pill join" type="button" onClick={() => navigate(to('account'))}>Account <ArrowUpRight /></button>}</div>
+      <div className="v3-header-actions"><a className="v3-header-icon" href={to('search')} aria-label="Search"><Search /></a><a className="v3-news-link" href={to('news')}>News</a><button ref={trigger} className="v3-menu-button" type="button" onClick={() => setOpen(v => !v)} aria-label={t('v3.menu')} aria-expanded={open} aria-controls="mega-menu">{open ? <X /> : <Menu />}<span>{t('v3.menu')}</span></button>{view === 'visitor' ? <button className="v3-pill join" type="button" onClick={() => navigate(to('join'))}>{t('v3.join')} <ArrowUpRight /></button> : <button className="v3-pill join" type="button" onClick={() => navigate(to('account'))}>Account <ArrowUpRight /></button>}</div>
     </header>
     {open && <div id="mega-menu" ref={panel} className="v3-mega" role="dialog" aria-modal="true" aria-label={t('app.menu')}>
       <header className="mega-header">
@@ -92,26 +101,26 @@ export function Header() {
             <a href={to('programs')} onClick={close}>Accelerator Programs</a>
             <a href={to('programs')} onClick={close}>Funding Opportunities</a>
             <a href={to('programs')} onClick={close}>Innovation Academy</a>
-            <a href={to('technologies')}>Technology &amp; Solutions</a>
+            <a href={to('technologies')} onClick={close}>Technology &amp; Solutions</a>
           </div>
           <div className="mega-secondary-group mega-about">
             <p className="mega-section-heading">ABOUT ICESCO</p>
-            <a href={to('about')}>About</a>
-            <a href={to('contact')}>Contact</a>
+            <a href={to('about')} onClick={close}>About</a>
+            <a href={to('contact')} onClick={close}>Contact</a>
           </div>
         </nav>
         <nav className="mega-right" aria-label="Knowledge and participation">
           <div className="mega-secondary-group">
             <p className="mega-section-heading">KNOWLEDGE &amp; IMPACT</p>
-            <a href={to('intelligence')}>Foresight &amp; emerging trends</a>
-            <a href={to('knowledge')}>Open innovation playbook</a>
-            <a href={to('knowledge')}>Sustainable innovation</a>
-            <a href={to('impact')}>Institutional impact</a>
+            <a href={to('intelligence')} onClick={close}>Foresight &amp; emerging trends</a>
+            <a href={to('knowledge')} onClick={close}>Open innovation playbook</a>
+            <a href={to('knowledge')} onClick={close}>Sustainable innovation</a>
+            <a href={to('impact')} onClick={close}>Institutional impact</a>
           </div>
           <div className="mega-secondary-group mega-participation">
             <p className="mega-section-heading">BE PART OF THE FUTURE</p>
-            <a href={to(view === 'visitor' ? 'join' : 'account')}>{'Join the Innovation Hub' } <ArrowUpRight /></a>
-            {view !== 'visitor' && <a href={to('account')}>My Account <ArrowUpRight /></a>}
+            <a href={to(view === 'visitor' ? 'join' : 'account')} onClick={close}>{'Join the Innovation Hub' } <ArrowUpRight /></a>
+            {view !== 'visitor' && <a href={to('account')} onClick={close}>My Account <ArrowUpRight /></a>}
           </div>
         </nav>
       </div>
@@ -121,4 +130,3 @@ export function Header() {
     </div>}
   </>;
 }
-

@@ -92,6 +92,7 @@ export function HomeScreen() {
 
   useEffect(() => {
     const magneticButtons = Array.from(document.querySelectorAll<HTMLElement>('.hero-community'));
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const move = (event: MouseEvent) => {
       const el = event.currentTarget as HTMLElement;
       const rect = el.getBoundingClientRect();
@@ -154,12 +155,12 @@ export function HomeScreen() {
         <div className="inner">
           <SectionHead eyebrow={t('v3.challengesEyebrow')} title={t('v3.challengesTitle')} link={{ label: t('v3.allChallenges'), to: 'challenges' }} />
           <div className="challenge-grid reveal-section">
-            {FEATURED_CHALLENGES.map(({ challenge, image }) => {
+            {FEATURED_CHALLENGES.map(({ challenge, image, artwork }) => {
               const goal = SDGS.find(g => g.n === challenge.sdg)!;
               return (
                 <article key={challenge.sourceRef} className="challenge-card">
                   <Link className="challenge-art-link" to={to(`challenges/${challenge.sourceRef}`)} aria-label={`Open ${challenge.title}`}>
-                    <div className="challenge-art art-${artwork}"><img src={image} alt={challenge.title} loading="lazy" /></div>
+                    <div className={`challenge-art art-${artwork}`}><img src={image} alt={challenge.title} loading="lazy" /></div>
                   </Link>
                   <p className="challenge-meta"><span className="meta-dot" style={{ backgroundColor: goal.color }} /> SDG {challenge.sdg} &middot; {goal.title}</p>
                   <h3><Link to={to(`challenges/${challenge.sourceRef}`)}>{challenge.title}</Link></h3>
@@ -452,15 +453,17 @@ function HeroRibbon() {
     let renderer:THREE.WebGLRenderer|null=null;
     try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});}catch{canvas.remove();return;}
     const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.z=7;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));renderer.setClearColor(0x0b1226,0);
+    const mobile=window.matchMedia('(max-width:767px)').matches;const reduce=window.matchMedia('(prefers-reduced-motion:reduce)').matches;renderer.setPixelRatio(Math.min(window.devicePixelRatio,mobile?1:1.5));renderer.setClearColor(0x0b1226,0);
     const group=new THREE.Group();scene.add(group);
     const material=(j:number)=>new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,uniforms:{uTime:{value:0},uPointer:{value:new THREE.Vector2()},uOffset:{value:j*.04}},vertexShader:`uniform float uTime;uniform vec2 uPointer;uniform float uOffset;varying vec2 vUv;void main(){vUv=uv;vec3 p=position;p.y+=sin(p.x*1.2+uTime*.55+uOffset)*.34;p.z+=cos(p.x*1.7-uTime*.42)*.16;p.x+=uPointer.x*.07*(1.-uv.x);p.y+=uPointer.y*.05;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.)}`,fragmentShader:`varying vec2 vUv;void main(){vec3 c1=vec3(.086,.236,.531);vec3 c2=vec3(.16,.718,.737);vec3 c3=vec3(.663,.929,.878);float e=smoothstep(.0,.18,vUv.y)*smoothstep(1.,.82,vUv.y);vec3 c=mix(c1,c2,smoothstep(.0,1.,vUv.x));c=mix(c,c3,smoothstep(.72,1.,vUv.x)*.55);gl_FragColor=vec4(c,e*.82)}`});
     for(let i=0;i<10;i++){const g=new THREE.PlaneGeometry(7.8,.52,180,8);g.translate(0,(i-4.5)*.28,0);const m=new THREE.Mesh(g,material(i));m.rotation.z=-.48;m.position.set(.55,-.15,i*.018);group.add(m);}
-    let px=0,py=0,visible=true,raf=0;
+    let px=0,py=0,visible=true,raf=0,lastFrame=0;
     const pointer=(e:PointerEvent)=>{const r=host.current!.getBoundingClientRect();px=(e.clientX-r.left)/r.width-.5;py=-((e.clientY-r.top)/r.height-.5)};
     host.current.addEventListener('pointermove',pointer);const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting},{threshold:.05});observer.observe(host.current);
     const resize=()=>{const r=host.current!.getBoundingClientRect();renderer!.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()};addEventListener('resize',resize);resize();const clock=new THREE.Clock();
-    const frame=()=>{raf=requestAnimationFrame(frame);if(!visible||document.hidden)return;const t=clock.getElapsedTime();group.children.forEach(m=>{const s=m as THREE.Mesh;const sm=s.material as THREE.ShaderMaterial;sm.uniforms.uTime.value=t;sm.uniforms.uPointer.value.lerp(new THREE.Vector2(px,py),.045)});group.rotation.z=-.08+Math.sin(t*.12)*.025;renderer!.render(scene,camera)};frame();
+    const render=()=>{const t=clock.getElapsedTime();group.children.forEach(m=>{const s=m as THREE.Mesh;const sm=s.material as THREE.ShaderMaterial;sm.uniforms.uTime.value=t;sm.uniforms.uPointer.value.lerp(new THREE.Vector2(px,py),.045)});group.rotation.z=-.08+Math.sin(t*.12)*.025;renderer!.render(scene,camera)};
+    const frame=(now:number)=>{if(!visible||document.hidden){raf=requestAnimationFrame(frame);return}if(mobile&&now-lastFrame<33){raf=requestAnimationFrame(frame);return}lastFrame=now;render();raf=requestAnimationFrame(frame)};
+    if(reduce)render();else frame(0);
     return()=>{cancelAnimationFrame(raf);removeEventListener('resize',resize);observer.disconnect();host.current?.removeEventListener('pointermove',pointer);group.children.forEach(c=>{const m=c as THREE.Mesh;m.geometry.dispose();(m.material as THREE.Material).dispose()});renderer?.dispose();canvas.remove()};
   },[]);return <div ref={host} className="hero-ribbon" aria-hidden="true"/>;
 }
@@ -474,16 +477,35 @@ function HeroCardCarousel({ to }: { to: (path: string) => string }) {
   const pauseRef = useRef({ user: false, hover: false, focus: false, visible: false, scroll: false });
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
-  const reduce = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const [reduce, setReduce] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const signals = db.signals.slice(0, 5);
   const [selectedSignal, setSelectedSignal] = useState(0);
   const [viewportWidth, setViewportWidth] = useState(() => typeof window === 'undefined' ? 0 : window.innerWidth);
+  const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const goals = [4, 9, 6].map(id => SDGS.find(item => item.n === id)!);
+
+  useEffect(() => {
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReduce(motion.matches);
+    motion.addEventListener('change', update);
+    return () => motion.removeEventListener('change', update);
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
     const cards = cardsRef.current.filter(Boolean) as HTMLElement[];
-    if (!root || cards.length !== 4 || reduce) return;
+    if (!root || cards.length !== 4) return;
+
+    const media = gsap.matchMedia();
+    media.add({ desktopMotion: '(min-width: 768px) and (prefers-reduced-motion: no-preference)', mobile: '(max-width: 767px)', reduced: '(prefers-reduced-motion: reduce)' }, context => {
+      const { desktopMotion } = context.conditions as { desktopMotion: boolean; mobile: boolean; reduced: boolean };
+      if (!desktopMotion) {
+        const mobile = window.matchMedia('(max-width: 767px)').matches;
+        root.classList.toggle('is-mobile-static', mobile);
+        const observer = mobile ? new IntersectionObserver(([entry]) => root.classList.toggle('is-visible', entry.isIntersecting && entry.intersectionRatio > 0.05), { threshold: [0, 0.05, 0.2] }) : null;
+        observer?.observe(root);
+        return () => { observer?.disconnect(); root.classList.remove('is-mobile-static', 'is-visible'); };
+      }
 
     const rtl = document.documentElement.dir === 'rtl';
     const layout = () => {
@@ -507,7 +529,9 @@ function HeroCardCarousel({ to }: { to: (path: string) => string }) {
     layout();
 
     const observer = new IntersectionObserver(entries => {
-      pauseRef.current.visible = entries.some(entry => entry.isIntersecting && entry.intersectionRatio > 0.08);
+      const visible = entries.some(entry => entry.isIntersecting && entry.intersectionRatio > 0.08);
+      pauseRef.current.visible = visible;
+      root.classList.toggle('is-visible', visible);
     }, { threshold: [0, 0.08, 0.2] });
     cards.forEach(card => observer.observe(card));
     const timeline = gsap.timeline({ scrollTrigger: {
@@ -524,10 +548,16 @@ function HeroCardCarousel({ to }: { to: (path: string) => string }) {
       onLeave: () => { pauseRef.current.scroll = false; root.classList.remove('is-transforming'); },
     }});
     timeline.to(cards, { x: 0, y: 0, scale: 1, rotateY: 0, duration: 1, ease: 'none', stagger: 0 });
-    const resize = () => ScrollTrigger.refresh();
+    let resizeFrame = 0;
+    const resize = () => {
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(() => { layout(); ScrollTrigger.refresh(); });
+    };
     window.addEventListener('resize', resize);
-    return () => { observer.disconnect(); window.removeEventListener('resize', resize); timeline.scrollTrigger?.kill(); timeline.kill(); root.classList.remove('is-transforming'); };
-  }, [active, reduce, viewportWidth]);
+    return () => { observer.disconnect(); window.removeEventListener('resize', resize); cancelAnimationFrame(resizeFrame); timeline.scrollTrigger?.kill(); timeline.kill(); root.classList.remove('is-transforming', 'is-visible'); };
+    });
+    return () => media.revert();
+  }, [active, viewportWidth]);
 
   useEffect(() => {
     const resize = () => setViewportWidth(window.innerWidth);
@@ -548,10 +578,19 @@ function HeroCardCarousel({ to }: { to: (path: string) => string }) {
     pauseRef.current.user = !pauseRef.current.user;
     setPaused(pauseRef.current.user);
   };
+  const handlePointerDown = (event: React.PointerEvent<HTMLElement>) => {
+    if (event.pointerType === 'touch') pointerStart.current = { x: event.clientX, y: event.clientY };
+  };
+  const handlePointerUp = (event: React.PointerEvent<HTMLElement>) => {
+    const start = pointerStart.current;
+    pointerStart.current = null;
+    if (!start || Math.abs(event.clientX - start.x) < 48 || Math.abs(event.clientY - start.y) > Math.abs(event.clientX - start.x)) return;
+    setActive(index => (index + (event.clientX < start.x ? 1 : 3)) % 4);
+  };
   const cardClass = (index: number, style = '') => `premium-card ${style} ${index === active && !reduce ? 'is-active' : ''}`.trim();
   const setCard = (index: number) => (node: HTMLElement | null) => { cardsRef.current[index] = node; };
 
-  return <section ref={rootRef} className={`carousel-expanded premium-card-stage ${paused ? 'is-paused' : ''}`} aria-label={t('carousel.stageLabel')} onMouseEnter={() => { pauseRef.current.hover = true; }} onMouseLeave={() => { pauseRef.current.hover = false; }} onFocusCapture={() => { pauseRef.current.focus = true; }} onBlurCapture={event => { if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) pauseRef.current.focus = false; }}>
+  return <section ref={rootRef} className={`carousel-expanded premium-card-stage ${paused ? 'is-paused' : ''}`} aria-label={t('carousel.stageLabel')} onPointerDown={handlePointerDown} onPointerUp={handlePointerUp} onPointerCancel={() => { pointerStart.current = null; }} onMouseEnter={() => { pauseRef.current.hover = true; }} onMouseLeave={() => { pauseRef.current.hover = false; }} onFocusCapture={() => { pauseRef.current.focus = true; }} onBlurCapture={event => { if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) pauseRef.current.focus = false; }}>
     <p className="carousel-stage-label">{t('carousel.stageEyebrow')}</p>
     <div className="carousel-expanded-grid premium-card-grid">
       <article ref={setCard(0)} className={cardClass(0, 'discover-card')}>
