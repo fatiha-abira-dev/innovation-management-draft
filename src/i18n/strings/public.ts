@@ -1,7 +1,7 @@
 export const publicStrings = {
   'p.heroEyebrow': ['A GLOBAL INNOVATION ECOSYSTEM • ICESCO', 'UN ÉCOSYSTÈME MONDIAL D’INNOVATION • ICESCO', 'نظام ابتكار عالمي • الإيسيسكو'],
   'p.heroTitle': ['Ideas without\nborders.\nImpact without\nlimits.', 'Des idées sans\nfrontières.\nUn impact sans\nlimites.', 'أفكار بلا\nحدود.\nأثر بلا\nحدود.'],
-  'p.heroText': ['Connecting knowledge, imagination and collective intelligence to shape a sustainable future together.', 'Relier les savoirs, l’imagination et l’intelligence collective pour façonner ensemble un avenir durable.', 'ربط المعرفة والخيال والذكاء الجماعي لصناعة مستقبل مستدام معًا.'],
+  'p.heroText': ['A global innovation ecosystem connecting institutions, innovators and experts to anticipate change, address development challenges and transform ideas into sustainable solutions.', 'Un écosystème mondial d’innovation qui rassemble les institutions, les innovateurs et les experts pour anticiper le changement, relever les défis du développement et transformer les idées en solutions durables.', 'منظومة ابتكار عالمية تجمع المؤسسات والمبتكرين والخبراء لاستشراف التغيرات ومواجهة تحديات التنمية وتحويل الأفكار إلى حلول مستدامة.'],
   'p.browse': ['Explore opportunities', 'Explorer les opportunités', 'استكشف الفرص'], 'p.discoverFuture': ['Discover the future', 'Découvrir l’avenir', 'اكتشف المستقبل'], 'p.scroll': ['SCROLL TO EXPLORE', 'DÉFILER POUR EXPLORER', 'مرّر للاستكشاف'],
   'p.closing': ['Closing soonest', 'Clôture prochaine', 'الأقرب إغلاقًا'],
   'p.how': ['What happens to a proposal', 'Le parcours d’une proposition', 'ماذا يحدث للمقترح'],

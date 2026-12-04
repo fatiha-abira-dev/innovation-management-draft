@@ -509,18 +509,27 @@ function HeroCardCarousel({ to }: { to: (path: string) => string }) {
       }
 
     const rtl = document.documentElement.dir === 'rtl';
-    const layout = () => {
-      gsap.set(slots, { clearProps: 'transform' });
+    const hero = root.parentElement?.querySelector<HTMLElement>('.hero');
+    const grid = root.querySelector<HTMLElement>('.premium-card-grid');
+    // Measure each slot's natural document position, not its current animated
+    // viewport position. Hero typography can change the natural slot position.
+    const measureOffsets = () => {
       const compactTablet = window.innerWidth <= 860;
       const targetX = window.innerWidth * (compactTablet ? (rtl ? 0.23 : 0.77) : (rtl ? 0.32 : 0.68));
       const targetY = window.innerHeight * (window.innerWidth <= 600 ? 0.22 : compactTablet ? 0.72 : window.innerWidth <= 1023 ? 0.46 : 0.53);
-      const offsets = slots.map(slot => {
+      return slots.map(slot => {
         const rect = slot.getBoundingClientRect();
-        return { x: targetX - (rect.left + rect.width / 2), y: targetY - (rect.top + rect.height / 2) };
+        const x = Number(gsap.getProperty(slot, 'x')) || 0;
+        const y = Number(gsap.getProperty(slot, 'y')) || 0;
+        return {
+          x: targetX - (rect.left + window.scrollX + rect.width / 2 - x),
+          y: targetY - (rect.top + window.scrollY + rect.height / 2 - y),
+        };
       });
-      gsap.set(slots, { x: (i: number) => offsets[i].x, y: (i: number) => offsets[i].y });
     };
-    layout();
+    let offsets = measureOffsets();
+    const refreshOffsets = () => { offsets = measureOffsets(); };
+    ScrollTrigger.addEventListener('refreshInit', refreshOffsets);
 
     const observer = new IntersectionObserver(entries => {
       const visible = entries.some(entry => entry.isIntersecting && entry.intersectionRatio > 0.08);
@@ -540,7 +549,8 @@ function HeroCardCarousel({ to }: { to: (path: string) => string }) {
     };
     const timeline = gsap.timeline({ scrollTrigger: {
       trigger: root,
-      start: 'top bottom',
+      // Never begin the morph before the user has scrolled.
+      start: () => Math.max(0, root.getBoundingClientRect().top + window.scrollY - window.innerHeight),
       end: 'top 8%',
       scrub: true,
       invalidateOnRefresh: true,
@@ -549,17 +559,35 @@ function HeroCardCarousel({ to }: { to: (path: string) => string }) {
       onLeaveBack: () => syncScrollState(0),
       onLeave: () => syncScrollState(1),
     }});
-    timeline.to(slots, { x: 0, y: 0, duration: 1, ease: 'none', stagger: 0 }, 0)
+    timeline.fromTo(slots,
+      { x: (i: number) => offsets[i].x, y: (i: number) => offsets[i].y },
+      { x: 0, y: 0, duration: 1, ease: 'none', stagger: 0, immediateRender: true }, 0)
       .fromTo(root, { '--morph-progress': 0 }, { '--morph-progress': 1, duration: 1, ease: 'none' }, 0);
     let resizeFrame = 0;
     const resize = () => {
       cancelAnimationFrame(resizeFrame);
-      resizeFrame = requestAnimationFrame(() => { layout(); timeline.invalidate(); ScrollTrigger.refresh(); });
+      resizeFrame = requestAnimationFrame(() => { ScrollTrigger.refresh(); });
     };
+    // Recalculate on content reflow as well as viewport resize. Observe the
+    // layout containers only; animated transforms must not trigger refreshes.
+    const sizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    if (hero) sizeObserver?.observe(hero);
+    if (grid) sizeObserver?.observe(grid);
     window.addEventListener('resize', resize);
     let cancelled = false;
     void document.fonts?.ready.then(() => { if (!cancelled) resize(); });
-    return () => { cancelled = true; observer.disconnect(); window.removeEventListener('resize', resize); cancelAnimationFrame(resizeFrame); timeline.scrollTrigger?.kill(); timeline.kill(); root.style.removeProperty('--morph-progress'); root.classList.remove('is-transforming', 'is-morphing', 'is-expanded', 'is-visible'); };
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+      sizeObserver?.disconnect();
+      window.removeEventListener('resize', resize);
+      ScrollTrigger.removeEventListener('refreshInit', refreshOffsets);
+      cancelAnimationFrame(resizeFrame);
+      timeline.scrollTrigger?.kill();
+      timeline.kill();
+      root.style.removeProperty('--morph-progress');
+      root.classList.remove('is-transforming', 'is-morphing', 'is-expanded', 'is-visible');
+    };
     });
     return () => media.revert();
   }, [locale]);
