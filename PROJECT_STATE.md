@@ -266,3 +266,17 @@
 - Added a scrubbed reversible hero/expanded transition reserved in normal document flow before Our Purpose.
 - Added ecosystem panels for Resilience, Innovation and Knowledge with locale-preserving routes.
 - Desktop, mobile and Arabic RTL browser checks passed; no horizontal overflow or missing ecosystem routes observed.
+
+
+## ICESCO V5 Premium Hero Cards (2026-12-04)
+- Replaced the prior multi-preview treatment with one canonical set of four hero cards: Discover, Innovate, Anticipate and Connect. The existing hero, headline, Join our community CTA, header, qualification workflow and lower homepage sections remain in place.
+- Discover uses the canonical ICESCO 2026 challenge records for SDG 4, 9 and 6, colors from the existing SDG dataset, and challenge/goal totals derived from their datasets. The challenge rows and card links target existing localized challenge routes.
+- Innovate displays the six-stage lifecycle as an illustrative preview, with copy explicitly stating it is not an application status or configured decision path; its CTA uses the existing Join route.
+- Anticipate reuses seeded workspace signals and reports their demonstration provenance and illustrative radar placement. Signal markers expose recorded source information. No live public trend feed is available in this frontend.
+- Connect presents the requested Resilience, Innovation and Knowledge panels with localized routes to resilience, challenges and knowledge.
+- Reused existing React, GSAP, ScrollTrigger and Lenis architecture, added no dependencies or backend, and retained the scroll-linked reversible card positioning and reduced-motion styling.
+- Browser inspection confirmed the four card titles, lifecycle disclaimer, seeded signal disclosure, localized EN card destinations, and all three Connect destinations. Manual carousel selection and an approximately one-interval autoplay change were observed; the desktop document had no horizontal overflow. Forwarded Vite preview returned HTTP 200 using a temporary runtime-only host allowlist (not a repository config change).
+- `npm ci`, `npm run build`, and `git diff --check` pass; the existing build bundle-size advisory remains.
+- Remaining verification: mobile-width screenshot/layout and interaction testing, French/Arabic and RTL browser checks, an explicit reduced-motion test, detailed scroll-down/up reversal testing, and a complete final browser-console pass were not completed in this continuation. The preview/browser tooling did not provide an available mobile viewport control, and the project-specific screenshot tool reported no active Webdev project identity.
+- Data boundary: workspace signal fixtures are demonstration records, not verified live trend data; the matching lifecycle is not available as configured workflow data. No backend or authoritative public trend source exists in this frontend workspace.
+- No unrelated files were changed. The prior local challenge/application work remains preserved in `stash@{0}`. No commit or push has been made at this checkpoint.

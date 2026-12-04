@@ -1,4 +1,4 @@
-import { ArrowUpRight, ArrowRight, ArrowDown } from 'lucide-react';
+import { ArrowUpRight, ArrowRight, ArrowDown, BookOpen, Globe2, Lightbulb } from 'lucide-react';
 import * as THREE from 'three';
 import { Link } from 'react-router-dom';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -12,6 +12,7 @@ import { SDGS } from '@/data/resilience';
 import { MEMBER_STATES } from '@/data/resilience';
 import { drawnWorldFeatures, featureCentroid, featurePathString } from '@/data/geo';
 import { canSubmitIdea, getInnovatorRequest } from '@/data/innovator';
+import { useDb } from '@/hooks/useDb';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -58,7 +59,7 @@ function revealLines() {
 }
 
 export function HomeScreen() {
-  const { t } = useI18n();
+  const { t, number } = useI18n();
   const { to } = usePath();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [profile, setProfile] = useState('Innovator');
@@ -126,7 +127,7 @@ export function HomeScreen() {
 
       <HeroCardCarousel to={to} />
 
-      <div className="hero-trust" aria-label="ICESCO reference metrics"><span><strong>53</strong> Member States</span><span><strong>87</strong> Development challenges</span><span><strong>17</strong> Sustainable Development Goals</span></div>
+      <div className="hero-trust" aria-label={t('carousel.trustMetrics')}><span><strong>{number(MEMBER_STATES.length)}</strong> {t('carousel.memberStates')}</span><span><strong>{number(ICESCO_2026_CHALLENGES.length)}</strong> {t('carousel.challengeCount')}</span><span><strong>{number(SDGS.length)}</strong> {t('carousel.goalCount')}</span></div>
 
       <section className="purpose-section" id="purpose">
         <div className="inner">
@@ -465,70 +466,149 @@ function HeroRibbon() {
 }
 
 function HeroCardCarousel({ to }: { to: (path: string) => string }) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const cardsRef = useRef<Array<HTMLAnchorElement | null>>([]);
-  const [active,setActive]=useState(0);
-  const [paused,setPaused]=useState(false);
-  const reduce=typeof window!=='undefined'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const { t, tr, number } = useI18n();
+  const db = useDb();
+  const rootRef = useRef<HTMLElement>(null);
+  const cardsRef = useRef<Array<HTMLElement | null>>([]);
+  const stackOffsets = useRef<Array<{ x: number; y: number }>>([]);
+  const pauseRef = useRef({ user: false, hover: false, focus: false, visible: false, scroll: false });
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const reduce = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const signals = db.signals.slice(0, 5);
+  const [selectedSignal, setSelectedSignal] = useState(0);
+  const [viewportWidth, setViewportWidth] = useState(() => typeof window === 'undefined' ? 0 : window.innerWidth);
+  const goals = [4, 9, 6].map(id => SDGS.find(item => item.n === id)!);
 
-  useEffect(()=>{
-    if(reduce||paused)return;
-    const timer=window.setInterval(()=>setActive(i=>(i+1)%3),4500);
-    return()=>window.clearInterval(timer);
-  },[paused,reduce]);
+  useEffect(() => {
+    const root = rootRef.current;
+    const cards = cardsRef.current.filter(Boolean) as HTMLElement[];
+    if (!root || cards.length !== 4 || reduce) return;
 
-  useEffect(()=>{
-    const root=rootRef.current;if(!root)return;
-    const cards=cardsRef.current.filter(Boolean) as HTMLAnchorElement[];
-    const purpose=document.querySelector('.purpose-section');if(!purpose)return;
+    const rtl = document.documentElement.dir === 'rtl';
+    const layout = () => {
+      gsap.set(cards, { clearProps: 'transform' });
+      const targetX = window.innerWidth * (rtl ? 0.28 : 0.72);
+      const targetY = window.innerHeight * (window.innerWidth <= 600 ? 0.22 : window.innerWidth <= 860 ? 0.32 : 0.46);
+      stackOffsets.current = cards.map(card => {
+        const rect = card.getBoundingClientRect();
+        return { x: targetX - (rect.left + rect.width / 2), y: targetY - (rect.top + rect.height / 2) };
+      });
+      const depths = cards.map((_, i) => (i - active + cards.length) % cards.length);
+      cards.forEach((card, i) => gsap.set(card, {
+        x: stackOffsets.current[i].x + (depths[i] === 0 ? 0 : (rtl ? -1 : 1) * (depths[i] - 1) * 16),
+        y: stackOffsets.current[i].y + depths[i] * 13,
+        scale: [1, 0.965, 0.93, 0.895][depths[i]],
+        rotateY: depths[i] === 0 ? 0 : (depths[i] % 2 ? -4 : 4),
+        zIndex: cards.length - depths[i],
+        transformOrigin: 'center center',
+      }));
+    };
+    layout();
 
-    const idle=()=>cards.forEach((card,i)=>{
-      const depth=(i-active+3)%3;
-      gsap.to(card,{x:depth===0?0:depth===1?42:-42,y:depth===0?0:depth===1?20:34,scale:depth===0?1:depth===1?.94:.88,rotateY:depth===0?0:depth===1?-5:5,zIndex:3-depth,duration:.9,ease:'cubic-bezier(.22,1,.36,1)',overwrite:'auto'});
-    });
+    const observer = new IntersectionObserver(entries => {
+      pauseRef.current.visible = entries.some(entry => entry.isIntersecting && entry.intersectionRatio > 0.08);
+    }, { threshold: [0, 0.08, 0.2] });
+    cards.forEach(card => observer.observe(card));
+    const timeline = gsap.timeline({ scrollTrigger: {
+      trigger: root,
+      start: 'top bottom',
+      end: 'top 8%',
+      scrub: 0.9,
+      invalidateOnRefresh: true,
+      onUpdate: self => {
+        pauseRef.current.scroll = self.progress > 0.015 && self.progress < 0.985;
+        root.classList.toggle('is-transforming', pauseRef.current.scroll);
+      },
+      onLeaveBack: () => { pauseRef.current.scroll = false; root.classList.remove('is-transforming'); },
+      onLeave: () => { pauseRef.current.scroll = false; root.classList.remove('is-transforming'); },
+    }});
+    timeline.to(cards, { x: 0, y: 0, scale: 1, rotateY: 0, duration: 1, ease: 'none', stagger: 0 });
+    const resize = () => ScrollTrigger.refresh();
+    window.addEventListener('resize', resize);
+    return () => { observer.disconnect(); window.removeEventListener('resize', resize); timeline.scrollTrigger?.kill(); timeline.kill(); root.classList.remove('is-transforming'); };
+  }, [active, reduce, viewportWidth]);
 
-    idle();
-    const observer=new IntersectionObserver(([entry])=>{setPaused(!entry.isIntersecting)}, {threshold:.18});observer.observe(root);
+  useEffect(() => {
+    const resize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', resize, { passive: true });
+    return () => window.removeEventListener('resize', resize);
+  }, []);
 
-    const tl=gsap.timeline({scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom 45%',scrub:.85}});
-    tl.to(cards,{x:0,y:0,scale:1,rotateY:0,zIndex:1,duration:1,ease:'none'},0)
-      .to(root,{y:180,duration:1,ease:'none'},0)
-      .to('.hero-trust',{y:48,opacity:0,duration:.7,ease:'none'},0);
+  useEffect(() => {
+    if (reduce) return;
+    const timer = window.setInterval(() => {
+      const state = pauseRef.current;
+      if (!state.user && !state.hover && !state.focus && state.visible && !state.scroll) setActive(i => (i + 1) % 4);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [reduce]);
 
-    const resize=()=>ScrollTrigger.refresh();addEventListener('resize',resize);
-    return()=>{observer.disconnect();removeEventListener('resize',resize);tl.scrollTrigger?.kill();tl.kill();};
-  },[active,reduce,paused]);
+  const handlePause = () => {
+    pauseRef.current.user = !pauseRef.current.user;
+    setPaused(pauseRef.current.user);
+  };
+  const cardClass = (index: number, style = '') => `premium-card ${style} ${index === active && !reduce ? 'is-active' : ''}`.trim();
+  const setCard = (index: number) => (node: HTMLElement | null) => { cardsRef.current[index] = node; };
 
-  const cards=[
-    <a ref={el=>{cardsRef.current[0]=el}} key="journey" className="hero-preview journey-preview carousel-card" href={to('challenges')} aria-label="Development challenges">
-      <p><span>Development challenges</span><strong>87</strong></p><div><b>SDG 4</b><small>Education access</small></div><div><b>SDG 9</b><small>Research investment</small></div><div><b>SDG 6</b><small>Water stress</small></div>
-    </a>,
-    <a ref={el=>{cardsRef.current[1]=el}} key="workflow" className="hero-preview journey-preview carousel-card" href={to('app')} aria-label="Innovation journey preview">
-      <p>Innovation journey</p><ol><li>Submit</li><li>Screen</li><li>Co-create</li><li>Evaluate</li><li>Pilot</li><li>Scale</li></ol>
-    </a>,
-    <a ref={el=>{cardsRef.current[2]=el}} key="ecosystem" className="hero-preview ecosystem-preview carousel-card" href={to('ecosystem')} aria-label="Our innovation ecosystem">
-      <h3>Our innovation ecosystem.</h3>
-      <div><span className="ecosystem-icon">↗</span><div><strong>Resilience</strong><p>Member State context from the Strategic Intelligence portal.</p></div><a href={to('resilience')}>Explore</a></div>
-      <div><span className="ecosystem-icon">○</span><div><strong>Innovation</strong><p>Open challenges, transparent review and adopted pilots.</p></div><a href={to('challenges')}>Explore</a></div>
-      <div><span className="ecosystem-icon">▱</span><div><strong>Knowledge</strong><p>Lessons and toolkits to reuse what already works.</p></div><a href={to('knowledge')}>Explore</a></div>
-    </a>
-  ];
+  return <section ref={rootRef} className={`carousel-expanded premium-card-stage ${paused ? 'is-paused' : ''}`} aria-label={t('carousel.stageLabel')} onMouseEnter={() => { pauseRef.current.hover = true; }} onMouseLeave={() => { pauseRef.current.hover = false; }} onFocusCapture={() => { pauseRef.current.focus = true; }} onBlurCapture={event => { if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) pauseRef.current.focus = false; }}>
+    <p className="carousel-stage-label">{t('carousel.stageEyebrow')}</p>
+    <div className="carousel-expanded-grid premium-card-grid">
+      <article ref={setCard(0)} className={cardClass(0, 'discover-card')}>
+        <div className="premium-card-head"><span className="premium-kicker">01 / {t('carousel.discover')}</span><ArrowUpRight aria-hidden="true" /></div>
+        <h2>{t('carousel.discoverTitle')}</h2><p className="premium-card-copy">{t('carousel.discoverCopy')}</p>
+        <div className="discover-browser" aria-label={t('carousel.challengePreview')}>
+          {FEATURED_CHALLENGES.map((item, i) => {
+            const goal = goals.find(candidate => candidate.n === item.challenge.sdg)!;
+            return <Link to={to(`challenges/${item.challenge.sourceRef}`)} className={`discover-row ${active === 0 ? 'row-active' : ''}`} key={item.challenge.sourceRef} style={{ '--sdg-color': goal.color, '--row-index': i } as React.CSSProperties}>
+              <span className="sdg-number" style={{ backgroundColor: goal.color }}>SDG {goal.n}</span><span>{item.challenge.title}</span><ArrowUpRight aria-hidden="true" />
+            </Link>;
+          })}
+        </div>
+        <div className="discover-metrics"><span><strong>{number(ICESCO_2026_CHALLENGES.length)}</strong>{t('carousel.challengeCount')}</span><span><strong>{number(SDGS.length)}</strong>{t('carousel.goalCount')}</span></div>
+        <Link className="premium-card-link" to={to('challenges')}>{t('carousel.exploreChallenges')} <ArrowUpRight /></Link>
+      </article>
 
-  return <>
-    <div ref={rootRef} className="hero-previews carousel-root" aria-label="Illustrative platform previews">
-      {cards}
-      <div className="carousel-controls"><button type="button" aria-label="Previous card" onClick={()=>setActive(i=>(i+2)%3)}>‹</button>{[0,1,2].map(i=><button key={i} type="button" aria-label={`Card ${i+1}`} className={i===active?'active':''} onClick={()=>setActive(i)} />)}<button type="button" aria-label={paused?'Resume carousel':'Pause carousel'} onClick={()=>setPaused(v=>!v)}>{paused?'▶':'Ⅱ'}</button><button type="button" aria-label="Next card" onClick={()=>setActive(i=>(i+1)%3)}>›</button></div>
+      <article ref={setCard(1)} className={cardClass(1, 'innovate-card')}>
+        <div className="premium-card-head"><span className="premium-kicker">02 / {t('carousel.innovate')}</span><ArrowUpRight aria-hidden="true" /></div>
+        <h2>{t('carousel.innovateTitle')}</h2><p className="premium-card-copy">{t('carousel.innovateCopy')}</p>
+        <p className="workflow-preview-label">{t('carousel.workflowIllustration')}</p>
+        <ol className="workflow-lifecycle" aria-label={t('carousel.workflowIllustration')}>
+          {['idea', 'screening', 'cocreation', 'evaluation', 'pilot', 'adoption'].map((stage, i) => <li key={stage} style={{ '--stage-index': i } as React.CSSProperties}><span>{String(i + 1).padStart(2, '0')}</span><strong>{t(`carousel.stage.${stage}` as never)}</strong></li>)}
+        </ol>
+        <p className="workflow-disclaimer">{t('carousel.workflowDisclaimer')}</p>
+        <Link className="premium-card-link" to={to('join')}>{t('carousel.discoverJourney')} <ArrowUpRight /></Link>
+      </article>
+
+      <article ref={setCard(2)} className={cardClass(2, 'anticipate-card')}>
+        <div className="premium-card-head"><span className="premium-kicker">03 / {t('carousel.anticipate')}</span><ArrowUpRight aria-hidden="true" /></div>
+        <h2>{t('carousel.anticipateTitle')}</h2><p className="premium-card-copy">{t('carousel.anticipateCopy')}</p>
+        <div className="intelligence-instrument">
+          <div className="radar-sector sector-top">{t('carousel.signals')}</div><div className="radar-sector sector-right">{t('carousel.research')}</div><div className="radar-sector sector-bottom">{t('carousel.cooperation')}</div><div className="radar-sector sector-left">{t('carousel.sustainability')}</div>
+          <div className="radar-rings" aria-hidden="true"><i/><i/><i/><i/></div>
+          <div className="radar-scan" aria-hidden="true" />
+          {signals.map((signal, i) => <button key={signal.id} type="button" className={`radar-marker ${selectedSignal === i ? 'signal-selected' : ''}`} style={{ '--angle': `${i * 61 + 18}deg`, '--distance': `${30 + (i % 3) * 14}%` } as React.CSSProperties} title={`${tr(signal.title)} — ${signal.source}`} aria-label={`${tr(signal.title)}. ${tr(signal.observation)} Source: ${signal.source}`} onMouseEnter={() => setSelectedSignal(i)} onFocus={() => setSelectedSignal(i)} onClick={() => setSelectedSignal(i)}><span>{tr(signal.title)}</span></button>)}
+        </div>
+        <p className="signal-caption" aria-live="polite">{signals[selectedSignal] ? <>{tr(signals[selectedSignal].title)} <small>— {signals[selectedSignal].source}</small></> : t('carousel.noSignals')}</p>
+        <p className="signal-disclaimer">{t('carousel.signalDisclaimer')}</p>
+        <Link className="premium-card-link" to={to('intelligence')}>{t('carousel.exploreIntelligence')} <ArrowUpRight /></Link>
+      </article>
+
+      <article ref={setCard(3)} className={cardClass(3, 'connect-card')}>
+        <div className="premium-card-head"><span className="premium-kicker">04 / {t('carousel.connect')}</span><ArrowUpRight aria-hidden="true" /></div>
+        <h2>{t('carousel.connectTitle')}</h2>
+        <div className="ecosystem-panels">
+          <Link to={to('resilience')} className="ecosystem-panel"><Globe2 aria-hidden="true"/><span><strong>{t('carousel.resilience')}</strong><small>{t('carousel.resilienceCopy')}</small></span><ArrowUpRight aria-hidden="true"/></Link>
+          <Link to={to('challenges')} className="ecosystem-panel"><Lightbulb aria-hidden="true"/><span><strong>{t('carousel.innovation')}</strong><small>{t('carousel.innovationCopy')}</small></span><ArrowUpRight aria-hidden="true"/></Link>
+          <Link to={to('knowledge')} className="ecosystem-panel"><BookOpen aria-hidden="true"/><span><strong>{t('carousel.knowledge')}</strong><small>{t('carousel.knowledgeCopy')}</small></span><ArrowUpRight aria-hidden="true"/></Link>
+        </div>
+      </article>
     </div>
-    <section className="carousel-expanded" aria-label="One ecosystem connected possibilities">
-      <p className="section-eyebrow">V5 / ECOSYSTEM</p><h2>One ecosystem. Connected possibilities.</h2>
-      <div className="carousel-expanded-grid">
-        {cards.map((card,i)=><div className="carousel-expanded-slot" key={i}>{card}</div>)}
-      </div>
-    </section>
-  </>;
+    <div className="carousel-controls" aria-label={t('carousel.controls')}>
+      <button type="button" aria-label={t('carousel.previous')} onClick={() => setActive(i => (i + 3) % 4)}>{document.documentElement.dir === 'rtl' ? '›' : '‹'}</button>
+      {[0, 1, 2, 3].map(i => <button key={i} type="button" aria-label={t('carousel.goToCard', { count: i + 1 })} className={i === active ? 'active' : ''} aria-current={i === active ? 'true' : undefined} onClick={() => setActive(i)} />)}
+      <button type="button" aria-label={paused ? t('carousel.resume') : t('carousel.pause')} onClick={handlePause}>{paused ? '▶' : 'Ⅱ'}</button>
+      <button type="button" aria-label={t('carousel.next')} onClick={() => setActive(i => (i + 1) % 4)}>{document.documentElement.dir === 'rtl' ? '‹' : '›'}</button>
+    </div>
+  </section>;
 }
-
-
-
-
-
