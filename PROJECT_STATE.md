@@ -259,3 +259,10 @@
 - Added two illustrated platform previews: development challenges and innovation journey.
 - Reused Three.js, GSAP/ScrollTrigger and Lenis with reduced-motion, offscreen and visibility handling.
 - Desktop and mobile browser checks show no horizontal overflow; the local Pexels MP4 remains an available optional hero asset.
+
+## V5 Reversible Hero Card Carousel (2026-12-04)
+- Consolidated the two hero previews and the new ecosystem card into one three-card carousel dataset.
+- Added idle GSAP layering, 4.5-second autoplay, previous/next/progress/pause controls and hover/offscreen/tab pause behavior.
+- Added a scrubbed reversible hero/expanded transition reserved in normal document flow before Our Purpose.
+- Added ecosystem panels for Resilience, Innovation and Knowledge with locale-preserving routes.
+- Desktop, mobile and Arabic RTL browser checks passed; no horizontal overflow or missing ecosystem routes observed.

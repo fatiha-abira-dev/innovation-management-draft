@@ -124,10 +124,8 @@ export function HomeScreen() {
         <a className="hero-scroll" href="#purpose">{t('p.scroll')} <ArrowDown className="hero-scroll-icon" /></a>
       </section>
 
-      <div className="hero-previews" aria-label="Illustrative platform previews">
-        <div className="hero-preview challenge-preview"><p><span>Development challenges</span><strong>87</strong></p><div><b>SDG 4</b><small>Education access</small></div><div><b>SDG 9</b><small>Research investment</small></div><div><b>SDG 6</b><small>Water stress</small></div></div>
-        <div className="hero-preview journey-preview"><p>Innovation journey</p><ol><li>Submit</li><li>Screen</li><li>Co-create</li><li>Evaluate</li><li>Pilot</li><li>Scale</li></ol></div>
-      </div>
+      <HeroCardCarousel to={to} />
+
       <div className="hero-trust" aria-label="ICESCO reference metrics"><span><strong>53</strong> Member States</span><span><strong>87</strong> Development challenges</span><span><strong>17</strong> Sustainable Development Goals</span></div>
 
       <section className="purpose-section" id="purpose">
@@ -464,6 +462,70 @@ function HeroRibbon() {
     const frame=()=>{raf=requestAnimationFrame(frame);if(!visible||document.hidden)return;const t=clock.getElapsedTime();group.children.forEach(m=>{const s=m as THREE.Mesh;const sm=s.material as THREE.ShaderMaterial;sm.uniforms.uTime.value=t;sm.uniforms.uPointer.value.lerp(new THREE.Vector2(px,py),.045)});group.rotation.z=-.08+Math.sin(t*.12)*.025;renderer!.render(scene,camera)};frame();
     return()=>{cancelAnimationFrame(raf);removeEventListener('resize',resize);observer.disconnect();host.current?.removeEventListener('pointermove',pointer);group.children.forEach(c=>{const m=c as THREE.Mesh;m.geometry.dispose();(m.material as THREE.Material).dispose()});renderer?.dispose();canvas.remove()};
   },[]);return <div ref={host} className="hero-ribbon" aria-hidden="true"/>;
+}
+
+function HeroCardCarousel({ to }: { to: (path: string) => string }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const cardsRef = useRef<Array<HTMLAnchorElement | null>>([]);
+  const [active,setActive]=useState(0);
+  const [paused,setPaused]=useState(false);
+  const reduce=typeof window!=='undefined'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  useEffect(()=>{
+    if(reduce||paused)return;
+    const timer=window.setInterval(()=>setActive(i=>(i+1)%3),4500);
+    return()=>window.clearInterval(timer);
+  },[paused,reduce]);
+
+  useEffect(()=>{
+    const root=rootRef.current;if(!root)return;
+    const cards=cardsRef.current.filter(Boolean) as HTMLAnchorElement[];
+    const purpose=document.querySelector('.purpose-section');if(!purpose)return;
+
+    const idle=()=>cards.forEach((card,i)=>{
+      const depth=(i-active+3)%3;
+      gsap.to(card,{x:depth===0?0:depth===1?42:-42,y:depth===0?0:depth===1?20:34,scale:depth===0?1:depth===1?.94:.88,rotateY:depth===0?0:depth===1?-5:5,zIndex:3-depth,duration:.9,ease:'cubic-bezier(.22,1,.36,1)',overwrite:'auto'});
+    });
+
+    idle();
+    const observer=new IntersectionObserver(([entry])=>{setPaused(!entry.isIntersecting)}, {threshold:.18});observer.observe(root);
+
+    const tl=gsap.timeline({scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom 45%',scrub:.85}});
+    tl.to(cards,{x:0,y:0,scale:1,rotateY:0,zIndex:1,duration:1,ease:'none'},0)
+      .to(root,{y:180,duration:1,ease:'none'},0)
+      .to('.hero-trust',{y:48,opacity:0,duration:.7,ease:'none'},0);
+
+    const resize=()=>ScrollTrigger.refresh();addEventListener('resize',resize);
+    return()=>{observer.disconnect();removeEventListener('resize',resize);tl.scrollTrigger?.kill();tl.kill();};
+  },[active,reduce,paused]);
+
+  const cards=[
+    <a ref={el=>{cardsRef.current[0]=el}} key="journey" className="hero-preview journey-preview carousel-card" href={to('challenges')} aria-label="Development challenges">
+      <p><span>Development challenges</span><strong>87</strong></p><div><b>SDG 4</b><small>Education access</small></div><div><b>SDG 9</b><small>Research investment</small></div><div><b>SDG 6</b><small>Water stress</small></div>
+    </a>,
+    <a ref={el=>{cardsRef.current[1]=el}} key="workflow" className="hero-preview journey-preview carousel-card" href={to('app')} aria-label="Innovation journey preview">
+      <p>Innovation journey</p><ol><li>Submit</li><li>Screen</li><li>Co-create</li><li>Evaluate</li><li>Pilot</li><li>Scale</li></ol>
+    </a>,
+    <a ref={el=>{cardsRef.current[2]=el}} key="ecosystem" className="hero-preview ecosystem-preview carousel-card" href={to('ecosystem')} aria-label="Our innovation ecosystem">
+      <h3>Our innovation ecosystem.</h3>
+      <div><span className="ecosystem-icon">↗</span><div><strong>Resilience</strong><p>Member State context from the Strategic Intelligence portal.</p></div><a href={to('resilience')}>Explore</a></div>
+      <div><span className="ecosystem-icon">○</span><div><strong>Innovation</strong><p>Open challenges, transparent review and adopted pilots.</p></div><a href={to('challenges')}>Explore</a></div>
+      <div><span className="ecosystem-icon">▱</span><div><strong>Knowledge</strong><p>Lessons and toolkits to reuse what already works.</p></div><a href={to('knowledge')}>Explore</a></div>
+    </a>
+  ];
+
+  return <>
+    <div ref={rootRef} className="hero-previews carousel-root" aria-label="Illustrative platform previews">
+      {cards}
+      <div className="carousel-controls"><button type="button" aria-label="Previous card" onClick={()=>setActive(i=>(i+2)%3)}>‹</button>{[0,1,2].map(i=><button key={i} type="button" aria-label={`Card ${i+1}`} className={i===active?'active':''} onClick={()=>setActive(i)} />)}<button type="button" aria-label={paused?'Resume carousel':'Pause carousel'} onClick={()=>setPaused(v=>!v)}>{paused?'▶':'Ⅱ'}</button><button type="button" aria-label="Next card" onClick={()=>setActive(i=>(i+1)%3)}>›</button></div>
+    </div>
+    <section className="carousel-expanded" aria-label="One ecosystem connected possibilities">
+      <p className="section-eyebrow">V5 / ECOSYSTEM</p><h2>One ecosystem. Connected possibilities.</h2>
+      <div className="carousel-expanded-grid">
+        {cards.map((card,i)=><div className="carousel-expanded-slot" key={i}>{card}</div>)}
+      </div>
+    </section>
+  </>;
 }
 
 
